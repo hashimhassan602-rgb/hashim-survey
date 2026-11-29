@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
@@ -270,6 +271,25 @@
 
   #lbDlg .lbgen{background:#fff8e6;font-size:12.5px}#lbDlg .lbgen input{width:90px;font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid #c9d4dd;border-radius:6px}
   #lbDlg .lbgen .go2{background:#0F2A3F!important;color:#fff!important;border-color:#0F2A3F!important}#lbDlg .lbgen .hint{font-size:11.5px;color:#5b6b78;margin-left:6px}
+
+  .bacard details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}.bacard summary{cursor:pointer;font-size:13px;color:#0F2A3F;padding:3px 0}
+  .batbl td{font-size:12px}.batbl tr.sel{background:#fff8e6}.batbl i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+  .accbtn{margin-left:10px;border-radius:18px;padding:6px 12px;font:600 13px Inter,sans-serif;cursor:pointer;display:flex;gap:6px;align-items:center;white-space:nowrap;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
+  .accbtn.pro{background:#F2A516;border-color:#F2A516;color:#0F2A3F}.accbtn.free{background:#fff;color:#0F2A3F}
+  @media (max-width:760px){.accbtn span{display:none}}
+  button.locked::after{content:' 🔒';font-size:11px}
+  #accDlg{position:fixed;inset:0;z-index:4900;background:rgba(9,22,33,.55);display:none;align-items:center;justify-content:center;padding:16px}
+  #accDlg.on{display:flex}
+  #accDlg .accbox{background:#fff;width:min(440px,100%);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #accDlg .acchead{background:#0F2A3F;color:#fff;padding:12px 16px;display:flex;align-items:center;border-bottom:3px solid #F2A516}
+  #accDlg .acchead b{font:700 16px 'Space Grotesk',Inter,sans-serif}#accDlg .acchead button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 9px;cursor:pointer}
+  #accDlg .accbody{padding:14px 18px 16px;font-size:13.5px;line-height:1.5}#accDlg .accbody p{margin:0 0 10px}
+  #accDlg .fld{margin-bottom:8px}#accDlg .fld input,#accDlg td input{width:100%;box-sizing:border-box}
+  #accDlg .pfbtns{display:flex;gap:8px;margin-top:10px}#accDlg .pfbtns .btn,#accDlg .accbody>.btn{flex:1;width:100%}
+  #accDlg .accmsg{border-radius:8px;padding:8px 11px;margin-bottom:10px;background:#eef4fa;border-left:4px solid #2b6cb0}
+  #accDlg .accmsg.err{background:#fdecea;border-left-color:#b3261e}#accDlg .accmsg.ok{background:#e8f5e9;border-left-color:#2e7d32}
+  #accDlg .accl{margin:0 0 10px;padding-left:18px}#accDlg a{color:#1565c0}
 </style>
 </head>
 <body>
@@ -284,6 +304,7 @@
   </svg>
   <div><h1 style="font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:.5px">X-SEC <span style="color:#F2A516">PRO</span> <span style="font:500 11px Inter,sans-serif;letter-spacing:.3px;color:#a9bccb;vertical-align:middle">v1.0 · by Hashim Survey</span></h1><span>Road study toolkit · alignment · levels · sections · setting-out · coordinate systems · imagery</span></div>
   <span class="tag">Free tool</span>
+  <button id="accBtn" class="accbtn guest" style="display:none"></button>
   <button id="helpBtn" title="User guide (F1)" style="margin-left:10px;margin-right:0"><b>?</b><span style="color:#0F2A3F;font-size:13px">Help</span></button>
 </div>
 <div class="app">
@@ -452,6 +473,31 @@
         <div class="row" id="rUseRow" style="display:none"><label for="rUse">Use road from vector map</label><select id="rUse"></select></div>
         <div class="hint" id="rInfo">Load a KML with the road centreline (a path in Google Earth), draw it on the map, or pick a road from the Vector map. CSV survey points dropped here are used as ground levels.</div>
       </div>
+      <div class="card bacard">
+        <h2><b>🎯</b> Best alignment from points</h2>
+        <details open><summary><b>A · Fit a centreline to road shots</b> – points along an existing road or track</summary>
+          <div class="row"><label for="baSrc">Points</label><select id="baSrc"><option value="survey">Survey points loaded</option><option value="file">Load a points file…</option></select><input type="file" id="baFile" accept=".csv,.txt,.xyz,.pts,.xlsx,.xlsm,.xls" hidden></div>
+          <div class="row"><label for="baKind">The points are</label><select id="baKind"><option value="cl">On the centreline</option><option value="edges">On both edges (centre = middle)</option></select></div>
+          <div class="grid2" style="margin-top:6px"><div class="fld">Min. straight length (m)<input id="baTol" type="number" step="5" value="30"></div><div class="fld">Min. radius (m)<input id="baRmin" type="number" step="5" placeholder="10"></div></div>
+          <div class="fld" style="margin-top:6px">Averaging length along road (m)<input id="baBin" type="number" step="1" placeholder="auto"></div>
+          <div class="btns"><button class="btn amber" id="baFit" disabled>▶ Fit best alignment</button></div>
+          <div id="baFitRes"></div>
+          <div class="grid2" style="margin-top:6px"><button class="btn" id="baUseFit" disabled>✓ Use this alignment</button><button class="btn alt" id="baCSV" disabled>⬇ Point offsets CSV</button></div>
+          <div class="hint">The points are ordered along the road and averaged across it; straight runs are found from the change of direction, the PIs are where the straights meet, and every bend gets the radius that follows the points best.</div>
+        </details>
+        <details><summary><b>B · Search the best route</b> – ground levels over an area, start → end</summary>
+          <div class="fld" style="margin-top:6px">Start (E, N)<input id="baStart" placeholder="226300.00, 2572700.00"></div>
+          <div class="fld" style="margin-top:6px">End (E, N)<input id="baEnd" placeholder="227100.00, 2573200.00"></div>
+          <div class="btns"><button class="btn alt" id="baPick">✎ Click start &amp; end on map</button><button class="btn alt" id="baFromCL" style="flex:none">From centreline</button></div>
+          <div class="row"><label for="baGnd">Ground levels</label><select id="baGnd"><option value="auto">Auto (survey points / GeoTIFF / free DEM)</option><option value="tin">Survey points (TIN)</option><option value="tif">GeoTIFF</option><option value="dem">Free global DEM (~30 m)</option></select></div>
+          <div class="grid2" style="margin-top:6px"><div class="fld">Max. grade (%)<input id="baGmax" type="number" step="0.5" placeholder="from criteria"></div><div class="fld">Max. detour (%)<input id="baDet" type="number" step="5" value="40"></div></div>
+          <div class="fld" style="margin-top:6px">Search grid (m)<input id="baCell" type="number" step="1" placeholder="auto"></div>
+          <div class="btns"><button class="btn amber" id="baGo">▶ Search routes</button></div>
+          <div id="baRouteRes"></div>
+          <div class="btns"><button class="btn" id="baUseRoute" disabled>✓ Use selected route</button></div>
+          <div class="hint">Three routes are searched: <b>Shortest</b>, <b>Balanced</b> and <b>Flattest</b> (avoids slopes steeper than the max. grade). The one with the least estimated earthwork is selected.</div>
+        </details>
+      </div>
       <div class="card">
         <h2><b>2</b> Design criteria</h2>
         <div class="row" style="margin-top:0"><label for="rType">Road type</label><select id="rType"><option value="rural">Rural / open land – shoulders &amp; side slopes</option><option value="urban">Urban / inside town – kerbs &amp; footpaths</option></select></div>
@@ -589,6 +635,7 @@
         <div class="lbfoot">First row: the BM with its <b>known RL</b> and the <b>BS</b>. Section points: chainage, point (L2 · L1 · C · R1 · R2) and <b>IS</b> – offsets come from the stake-out offsets (Field workflow B) unless you type one. Instrument move: a <b>TP</b> row with <b>FS</b> and <b>BS</b>. Close on a BM: <b>FS</b> + its known RL. Enter / ↓ = next row · paste a block from Excel (Chainage, Point, Offset, BS, IS, FS, Known RL, Remarks).</div>
       </div>
     </div>
+    <div id="accDlg" role="dialog" aria-modal="true" aria-label="Account"></div>
     <div id="brief" role="dialog" aria-modal="true" aria-label="Describe your road">
       <div class="brbox">
         <div class="brhead"><h3>💬 Describe your road</h3><span>Road assistant · typical values – check against your design standard</span><button id="brClose" title="Close (Esc)">✕</button></div>
@@ -1391,6 +1438,7 @@ async function readKFile(f) {
 async function loadFiles(files) {
   if (files.some(f => /\.dwg$/i.test(f.name))) status('DWG drawings cannot be read in the browser – in AutoCAD use SAVEAS → DXF and load the DXF file.', 'warn');
   const dxs = files.filter(f => /\.dxf$/i.test(f.name)); files = files.filter(f => !/\.(dxf|dwg)$/i.test(f.name));
+  if (dxs.length && typeof accPro === 'function' && !accPro()) { accUpgrade(PRO_FEATURES.dxfImport); dxs.length = 0; }
   for (const f of dxs) await loadDXF(f);
   if (!files.length) return;
   if (S.mode === 'cf') {
@@ -1680,7 +1728,7 @@ function profile() {
 function drawAll() {
   Object.values(LG).forEach(g => { if (g !== LG.draw) g.clearLayers(); });
   if (S.mode === 'vec') { drawVec(); gmPlots(); gmDraw(); return; }
-  if (S.mode === 'road') { drawRoad(); return; }
+  if (S.mode === 'road') { drawRoad(); baDraw(); return; }
   if (S.mode === 'cf') { cfDrawMap(); return; }
   if (S.mode === 'geo') { drawVec(); if (S.boundary) L.polygon(S.boundary, { color: COL.bound, weight: 3, fillOpacity: 0.05 }).addTo(LG.bound); if (RD.ll) L.polyline(RD.ali ? roadLine(0).map(p => toLL(p[0], p[1])) : RD.ll, { color: COL.prof, weight: 3 }).addTo(LG.road); return; }
   // snap mode: other plots only as clickable outlines
@@ -1718,6 +1766,7 @@ const DRAW_MSG = {
   plot: 'Digitize a plot: click its corners (snaps to nearby corners). Double-click or Finish. Backspace = undo point.',
   road: 'Digitize a road centreline: click along the road. Double-click or Finish. Backspace = undo point.',
   point: 'Click on the map to drop a placemark (keep digitizing = several). Esc to stop.',
+  routese: 'Click the START point, then the END point of the new road (Finish or double-click after the end).',
   gridpoly: 'Click the corners of the grid polygon. Double-click or Finish when done. Backspace = undo point.',
   cflimit: 'Click the corners of the plot limit. Double-click or Finish when done. Backspace = undo point.',
   centre: 'Click the road centreline points (PIs) from start to end. Curves are fitted at the bends. Double-click or Finish.'
@@ -1731,6 +1780,7 @@ function endDraw() { drawMode = null; LG.draw.clearLayers(); map.doubleClickZoom
 function finishDraw() {
   const pts = drawPts.filter((p, i) => i === 0 || p[0] !== drawPts[i - 1][0] || p[1] !== drawPts[i - 1][1]);
   const mode = drawMode; endDraw();
+  if (mode === 'routese') { if (pts.length < 2) return status('Click both the start and the end point.', 'warn'); BA.S = toU(...pts[0]); BA.E = toU(...pts[pts.length - 1]); baShowSE(); drawAll(); return status('Start and end set – press ▶ Search routes.', 'ok'); }
   if (mode === 'gridpoly') { if (pts.length < 3) return status('Draw at least 3 corners.', 'warn'); return gmSetPoly(pts, 'Drawn polygon'); }
   if (mode === 'cflimit') { if (pts.length < 3) return status('Draw at least 3 corners.', 'warn'); return cfSetLimit(pts, 'Drawn limit'); }
   if (mode === 'boundary' || mode === 'plot') {
@@ -2027,7 +2077,7 @@ async function siteImage(maxW = 1800, maxH = 1250) {
 // jsPDF standard fonts only cover Windows-1252: replace symbols that would print as garbage
 const PDF_MAP = { '−': '-', 'Σ': 'Sum ', '√': 'sqrt', 'Δ': 'D', '✓': 'OK', '✗': 'X', '✕': 'X', '⚠': '!', '→': '->', '←': '<-', '┅': '--', '━': '-', '≥': '>=', '≤': '<=', '≈': '~', '▇': '#', '📍': '', '✎': '' };
 const pdfSan = s => typeof s === 'string' ? s.replace(/[−Σ√Δ✓✗✕⚠→←┅━≥≤≈▇✎]|📍/g, c => PDF_MAP[c] ?? '') : s;
-function newPDF(o) { const d = new window.jspdf.jsPDF(o), t = d.text.bind(d), sp = d.splitTextToSize.bind(d); d.text = (s, ...r) => t(Array.isArray(s) ? s.map(pdfSan) : pdfSan(s), ...r); d.splitTextToSize = (s, ...r) => sp(pdfSan(s), ...r); return d; }
+function newPDF(o) { const d = new window.jspdf.jsPDF(o), t = d.text.bind(d), sp = d.splitTextToSize.bind(d); if (typeof accPro === 'function' && !accPro() && typeof d.getNumberOfPages === 'function') { const sv0 = d.save.bind(d); d.save = n => { try { const np = d.getNumberOfPages(), W = d.internal.pageSize.getWidth(), H = d.internal.pageSize.getHeight(); for (let i = 1; i <= np; i++) { d.setPage(i); d.setTextColor(215, 215, 215); d.setFontSize(Math.min(W, H) / 6); t('X-SEC PRO - FREE VERSION', W / 2, H / 2, { align: 'center', angle: 25 }); d.setFontSize(8); d.setTextColor(120); t('Created with X-SEC PRO free version - hashim-survey.vercel.app', W / 2, H - 3, { align: 'center' }); } } catch (e) { } sv0(n); }; } d.text = (s, ...r) => t(Array.isArray(s) ? s.map(pdfSan) : pdfSan(s), ...r); d.splitTextToSize = (s, ...r) => sp(pdfSan(s), ...r); return d; }
 // ---------------- PDF report ----------------
 let logoData = null;
 async function makePDF() {
@@ -5369,6 +5419,317 @@ $('lbAdjChk').onchange = () => { LB.adjust = $('lbAdjChk').checked; lbRefresh();
 $('lbAdj').onclick = () => { $('lbAdjChk').checked = true; LB.adjust = true; lbRefresh(); };
 $('lbSend').onclick = lbSend; $('lbBuild').onclick = lbBuild; $('lbXLSX').onclick = lbXLSX;
 
+// ================= BEST ALIGNMENT FROM POINTS =================
+// A. best-fit centreline through scattered road shots · B. route search over the ground surface
+const BA = { file: [], fit: null, routes: null, sel: -1, S: null, E: null };
+function baSrcPts() { return $('baSrc').value === 'file' ? BA.file : S.survey; }
+function baInfo() {
+  $('baSrc').options[0].textContent = `Survey points loaded (${S.survey.length})`;
+  $('baSrc').options[1].textContent = BA.file.length ? `Points file (${BA.file.length})` : 'Load a points file…';
+  $('baFit').disabled = baSrcPts().length < 4;
+  $('baUseFit').disabled = !BA.fit; $('baCSV').disabled = !BA.fit;
+  $('baUseRoute').disabled = !(BA.routes && BA.sel >= 0);
+}
+// ---------- geometry helpers ----------
+function baDP(P, tol) {   // Douglas–Peucker, returns kept indices
+  const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1; const st = [[0, P.length - 1]];
+  while (st.length) { const [a, b] = st.pop(); let md = 0, mi = -1; const ax = P[a][0], ay = P[a][1], dx = P[b][0] - ax, dy = P[b][1] - ay, L = Math.hypot(dx, dy) || 1e-9;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((P[i][0] - ax) * dy - (P[i][1] - ay) * dx) / L; if (d > md) { md = d; mi = i; } }
+    if (md > tol && mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
+  const out = []; keep.forEach((k, i) => { if (k) out.push(i); }); return out;
+}
+function baProject(poly, cum, x, y) {   // station & signed offset (+ right) of a point on a polyline
+  let best = { d: Infinity };
+  for (let i = 0; i < poly.length - 1; i++) { const a = poly[i], b = poly[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-12; let t = ((x - a[0]) * dx + (y - a[1]) * dy) / L2; t = Math.max(0, Math.min(1, t));
+    const px = a[0] + t * dx, py = a[1] + t * dy, d = Math.hypot(x - px, y - py); if (d < best.d) { const L = Math.sqrt(L2); best = { d, s: cum[i] + t * L, off: ((x - a[0]) * dy - (y - a[1]) * dx) / L }; } }
+  return best;
+}
+const baCum = poly => { const c = [0]; for (let i = 1; i < poly.length; i++) c.push(c[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1])); return c; };
+function baAliPoly(ali, step) { const out = []; for (let s = 0; s < ali.L; s += step) { const q = G.ptAt(ali, s); out.push([q.E, q.N]); } const q = G.ptAt(ali, ali.L); out.push([q.E, q.N]); return out; }
+function baLineFit(Q) {   // total-least-squares line through points → point + unit direction
+  const n = Q.length, mx = Q.reduce((s, q) => s + q[0], 0) / n, my = Q.reduce((s, q) => s + q[1], 0) / n; let sxx = 0, syy = 0, sxy = 0;
+  Q.forEach(q => { const dx = q[0] - mx, dy = q[1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); return { p: [mx, my], u: [Math.cos(th), Math.sin(th)] };
+}
+function baIntersect(l1, l2) { const d = l1.u[0] * l2.u[1] - l1.u[1] * l2.u[0]; if (Math.abs(d) < 1e-6) return null; const t = ((l2.p[0] - l1.p[0]) * l2.u[1] - (l2.p[1] - l1.p[1]) * l2.u[0]) / d; return [l1.p[0] + t * l1.u[0], l1.p[1] + t * l1.u[1]]; }
+// ---------- A. best-fit centreline ----------
+function baFitRun() {
+  const src = baSrcPts(); if (src.length < 4) return status('Load at least 4 points first.', 'warn');
+  busy(true, 'Fitting the best alignment…');
+  setTimeout(() => {
+    try {
+      const pts = src.map(p => p.E != null ? [p.E, p.N, p] : [...toU(p.lat, p.lon), p]), n = pts.length;
+      if (n > 6000) throw new Error('too many points (max. 6,000) – thin them first');
+      // 1. minimum spanning tree (Prim) and its longest path = the road's backbone
+      const inT = new Uint8Array(n), dist = new Float64Array(n).fill(Infinity), par = new Int32Array(n).fill(-1), adj = Array.from({ length: n }, () => []); dist[0] = 0;
+      for (let it = 0; it < n; it++) { let u = -1, bd = Infinity; for (let i = 0; i < n; i++) if (!inT[i] && dist[i] < bd) { bd = dist[i]; u = i; } inT[u] = 1; if (par[u] >= 0) { adj[u].push([par[u], bd]); adj[par[u]].push([u, bd]); }
+        for (let v = 0; v < n; v++) if (!inT[v]) { const d = Math.hypot(pts[u][0] - pts[v][0], pts[u][1] - pts[v][1]); if (d < dist[v]) { dist[v] = d; par[v] = u; } } }
+      const far = s => { const D = new Float64Array(n).fill(-1), P0 = new Int32Array(n).fill(-1), st = [s]; D[s] = 0; while (st.length) { const u = st.pop(); adj[u].forEach(([v, w]) => { if (D[v] < 0) { D[v] = D[u] + w; P0[v] = u; st.push(v); } }); } let m = s; for (let i = 0; i < n; i++) if (D[i] > D[m]) m = i; return { m, P0 }; };
+      const a = far(0).m, { m: b, P0 } = far(a); const path = []; for (let v = b; v >= 0; v = P0[v]) path.push([pts[v][0], pts[v][1]]);
+      // 2. station every point on the backbone and average across the road in bins
+      const cum0 = baCum(path), Lb = cum0[cum0.length - 1]; if (Lb < 5) throw new Error('the points are too close together to show a road');
+      const nn = []; for (let i = 0; i < Math.min(n, 400); i++) { let d = Infinity; for (let j = 0; j < n; j++) if (j !== i) d = Math.min(d, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])); nn.push(d); } nn.sort((x, y) => x - y);
+      const bin = +$('baBin').value || Math.max(3, Math.min(30, nn[Math.floor(nn.length / 2)] * 1.5, Lb / 20));
+      const edges = $('baKind').value === 'edges';
+      const at = (poly, cum, s, o) => { let i0 = 0; while (i0 < poly.length - 2 && cum[i0 + 1] < s) i0++; const A0 = poly[i0], B0 = poly[i0 + 1], L = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]) || 1, t = (s - cum[i0]) / L, ux = (B0[0] - A0[0]) / L, uy = (B0[1] - A0[1]) / L; return [A0[0] + ux * t * L + uy * o, A0[1] + uy * t * L - ux * o]; };
+      const smooth = C => C.map((p, i) => i === 0 || i === C.length - 1 ? p : [(C[i - 1][0] + 2 * p[0] + C[i + 1][0]) / 4, (C[i - 1][1] + 2 * p[1] + C[i + 1][1]) / 4]);
+      const binned = (base, cum, bw, how) => { const bins = new Map(); pts.forEach(p => { const q = baProject(base, cum, p[0], p[1]); const k = Math.round(q.s / bw); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(q); });
+        return [...bins.entries()].sort((x, y) => x[0] - y[0]).map(([k, arr]) => { const s = arr.reduce((t, q) => t + q.s, 0) / arr.length, offs = arr.map(q => q.off); return at(base, cum, s, how === 'mid' ? (Math.max(...offs) + Math.min(...offs)) / 2 : offs.reduce((t, v) => t + v, 0) / offs.length); }); };
+      let Cs;
+      if (!edges) Cs = smooth(binned(path, cum0, bin, 'mean'));
+      else {
+        // pass 1: rough centre from wide bins that always hold both edges; pass 2: each edge averaged separately, centre = middle
+        const C1 = smooth(smooth(binned(path, cum0, Math.max(bin * 3, 25), 'mid'))), c1 = baCum(C1), L1 = c1[c1.length - 1];
+        const side = { l: [], r: [] }; pts.forEach(p => { const q = baProject(C1, c1, p[0], p[1]); (q.off < 0 ? side.l : side.r).push([q.s, q.off]); }); side.l.sort((x, y) => x[0] - y[0]); side.r.sort((x, y) => x[0] - y[0]);
+        const offAt = (arr, s) => { const w = arr.filter(q => Math.abs(q[0] - s) <= bin); if (w.length) return w.reduce((t, q) => t + q[1], 0) / w.length; let a = null, z = null; for (const q of arr) { if (q[0] <= s) a = q; else { z = q; break; } } if (a && z) return a[1] + (z[1] - a[1]) * (s - a[0]) / (z[0] - a[0]); return (a || z || [0, 0])[1]; };
+        if (!side.l.length || !side.r.length) throw new Error('the points are not on both sides of the road – choose "On the centreline"');
+        Cs = []; for (let s = 0; s <= L1 + 1e-6; s += bin) Cs.push(at(C1, c1, Math.min(s, L1), (offAt(side.l, s) + offAt(side.r, s)) / 2)); if (L1 % bin > bin * 0.3) Cs.push(at(C1, c1, L1, (offAt(side.l, L1) + offAt(side.r, L1)) / 2));
+        Cs = smooth(Cs);
+      }
+      if (Cs.length < 2) throw new Error('not enough points along the road');
+      // 3. heading and curvature along the averaged centre → straight runs (tangents) and curve runs
+      const m = Cs.length, cumC = baCum(Cs), Lmin = +$('baTol').value || 30, Rdet = 3000, k = Math.max(1, Math.round(15 / bin));
+      const Hd = Cs.map((_, i) => { const a = Cs[Math.max(0, i - k)], q = Cs[Math.min(m - 1, i + k)]; return Math.atan2(q[1] - a[1], q[0] - a[0]); });
+      for (let i = 1; i < m; i++) { while (Hd[i] - Hd[i - 1] > Math.PI) Hd[i] -= 2 * Math.PI; while (Hd[i] - Hd[i - 1] < -Math.PI) Hd[i] += 2 * Math.PI; }
+      const kap = Cs.map((_, i) => { const a = Math.max(0, i - k), q = Math.min(m - 1, i + k); return q > a ? (Hd[q] - Hd[a]) / (cumC[q] - cumC[a] || 1) : 0; });
+      const runs = []; for (let i = 0; i < m; i++) { const st = Math.abs(kap[i]) < 1 / Rdet; if (runs.length && runs[runs.length - 1].st === st) runs[runs.length - 1].i1 = i; else runs.push({ st, i0: i, i1: i }); }
+      runs.forEach(r => { r.len = cumC[r.i1] - cumC[r.i0]; if (r.st && r.len < Lmin) r.st = false; });
+      const lineAt = i => ({ p: Cs[i].slice(), u: [Math.cos(Hd[i]), Math.sin(Hd[i])], i0: i, i1: i, virt: true });
+      let tans = runs.filter(r => r.st).map(r => { const t = Math.min(k, Math.floor((r.i1 - r.i0) / 4)); const Q = Cs.slice(r.i0 + t, r.i1 - t + 1); const l = baLineFit(Q.length >= 2 ? Q : Cs.slice(r.i0, r.i1 + 1)); const dir = [Cs[r.i1][0] - Cs[r.i0][0], Cs[r.i1][1] - Cs[r.i0][1]]; if (l.u[0] * dir[0] + l.u[1] * dir[1] < 0) l.u = [-l.u[0], -l.u[1]]; return { ...l, i0: r.i0, i1: r.i1 }; });
+      if (!tans.length || cumC[tans[0].i0] > Lmin) tans.unshift(lineAt(0)); else tans[0].i0 = 0;
+      if (cumC[m - 1] - cumC[tans[tans.length - 1].i1] > Lmin) tans.push(lineAt(m - 1)); else tans[tans.length - 1].i1 = m - 1;
+      // S-curves with no straight between: add a tangent at the change of bend direction
+      for (let t = 0; t < tans.length - 1; t++) { const a = tans[t].i1, z = tans[t + 1].i0; for (let i = a + 1; i < z; i++) if (kap[i - 1] * kap[i] < 0 && Math.abs(kap[i - 1] - kap[i]) > 2 / Rdet) { tans.splice(t + 1, 0, lineAt(i)); break; } }
+      for (let t = 0; t < tans.length - 1;) { const a = tans[t], z = tans[t + 1]; if (a.u[0] * z.u[0] + a.u[1] * z.u[1] > Math.cos(1.0 * Math.PI / 180)) { const l = baLineFit(Cs.slice(a.i0, z.i1 + 1)); const dir = [Cs[z.i1][0] - Cs[a.i0][0], Cs[z.i1][1] - Cs[a.i0][1]]; if (l.u[0] * dir[0] + l.u[1] * dir[1] < 0) l.u = [-l.u[0], -l.u[1]]; tans.splice(t, 2, { ...l, i0: a.i0, i1: z.i1 }); } else t++; }
+      const proj = (l, p) => { const t = (p[0] - l.p[0]) * l.u[0] + (p[1] - l.p[1]) * l.u[1]; return [l.p[0] + t * l.u[0], l.p[1] + t * l.u[1]]; };
+      let PI = [proj(tans[0], Cs[0])], zone = [null];
+      for (let t = 0; t < tans.length - 1; t++) { const X = baIntersect(tans[t], tans[t + 1]); const cosD = tans[t].u[0] * tans[t + 1].u[0] + tans[t].u[1] * tans[t + 1].u[1]; if (X && cosD < Math.cos(0.3 * Math.PI / 180) && cosD > -0.5) { PI.push(X); zone.push([tans[t].i1, tans[t + 1].i0]); } }
+      PI.push(proj(tans[tans.length - 1], Cs[m - 1])); zone.push(null);
+      // 4. radius at every PI: the arc that follows the shots on that bend best
+      const Rmin = +$('baRmin').value || 10, cand = []; for (let R = Rmin; R <= 20000; R *= 1.03) cand.push(Math.round(R));
+      const radii = new Array(PI.length).fill(0);
+      for (let i = 1; i < PI.length - 1; i++) {
+        const A0 = [(PI[i - 1][0] + PI[i][0]) / 2, (PI[i - 1][1] + PI[i][1]) / 2], B0 = [(PI[i][0] + PI[i + 1][0]) / 2, (PI[i][1] + PI[i + 1][1]) / 2], loc = [i === 1 ? PI[0] : A0, PI[i], i === PI.length - 2 ? PI[PI.length - 1] : B0];
+        const [z0, z1] = zone[i], near = Cs.slice(Math.max(0, z0 - k), Math.min(m, z1 + k + 1));
+        let best = { e: Infinity, R: Rmin };
+        cand.forEach(R => { const ali = G.buildAli(loc, [0, R, 0], R); if (ali.curves[0] && ali.curves[0].reduced) return; const poly = baAliPoly(ali, 1), cp = baCum(poly); let s2 = 0, n2 = 0; near.forEach(p => { const q = baProject(poly, cp, p[0], p[1]); s2 += q.d * q.d; n2++; }); const e = n2 ? Math.sqrt(s2 / n2) : Infinity; if (e < best.e - 1e-6) best = { e, R }; });
+        radii[i] = best.R;
+      }
+      const ali = G.buildAli(PI, radii, Rmin), poly = baAliPoly(ali, 0.5), cp = baCum(poly);
+      const res = pts.map(p => { const q = baProject(poly, cp, p[0], p[1]); return { p: p[2], E: p[0], N: p[1], ch: q.s, off: q.off, d: q.d }; });
+      const cen = res.map(r => edges ? null : r.off).filter(v => v != null), rms = edges ? null : Math.sqrt(cen.reduce((t, v) => t + v * v, 0) / cen.length), mx = edges ? null : Math.max(...cen.map(Math.abs));
+      const L0 = res.filter(r => r.off < 0).map(r => -r.off).sort((x, y) => x - y), R0 = res.filter(r => r.off > 0).map(r => r.off).sort((x, y) => x - y), med = a => a.length ? a[Math.floor(a.length / 2)] : 0;
+      const cRms = Math.sqrt(Cs.reduce((t, p) => { const q = baProject(poly, cp, p[0], p[1]); return t + q.d * q.d; }, 0) / Cs.length);
+      BA.fit = { PI, radii: ali.Rs.map((r, i) => i > 0 && i < PI.length - 1 ? +r.toFixed(1) : 0), ali, res, rms, mx, cRms, edges, wL: med(L0), wR: med(R0), bin, tol: Lmin, n };
+      baFitRender(); drawAll();
+      status(`Best-fit alignment: ${PI.length} PIs (${PI.length - 2} curves), length ${fmt(ali.L, 1)} m · ${edges ? `road width ≈ ${(med(L0) + med(R0)).toFixed(2)} m` : `RMS ${rms.toFixed(3)} m, max ${mx.toFixed(3)} m from the shots`}. Press ✓ Use this alignment.`, 'ok');
+    } catch (e) { status('Fit failed: ' + e.message, 'err'); console.error(e); }
+    busy(false); baInfo();
+  }, 30);
+}
+function baFitRender() {
+  const F = BA.fit; if (!F) { $('baFitRes').innerHTML = ''; return; }
+  const rows = F.PI.map((p, i) => { const [x, y] = TX(p[0], p[1]), c = F.ali.curves.find(q => q.pi === i); return `<tr><td>${i === 0 ? 'Start' : i === F.PI.length - 1 ? 'End' : 'PI' + i}</td><td>${x.toFixed(3)}</td><td>${y.toFixed(3)}</td><td>${c ? G.dms(Math.abs(c.delta) * 180 / Math.PI) + (c.delta > 0 ? ' L' : ' R') : ''}</td><td>${c ? fmt(c.R, 1) + (c.reduced ? ' ⚠' : '') : ''}</td></tr>`; }).join('');
+  $('baFitRes').innerHTML = `<div class="cfbig"><div class="n"><small>LENGTH</small><b>${fmt(F.ali.L, 1)}</b><span>m</span></div><div class="f"><small>CURVES</small><b>${F.ali.curves.length}</b></div><div class="c" style="background:#2e7d32"><small>${F.edges ? 'ROAD WIDTH ≈' : 'RMS FIT'}</small><b>${F.edges ? (F.wL + F.wR).toFixed(2) : F.rms.toFixed(3)}</b><span>m</span></div></div>
+    <div class="hint">${F.n} points · averaged every ${F.bin.toFixed(1)} m · straights at least ${F.tol} m long${F.edges ? ` · left edge ≈ ${F.wL.toFixed(2)} m, right edge ≈ ${F.wR.toFixed(2)} m from the fitted CL` : ` · largest distance from a shot ${F.mx.toFixed(3)} m`} · centre line follows the averaged path within ${F.cRms.toFixed(3)} m RMS.</div>
+    <table class="cftbl"><tr><td><b>Point</b></td><td><b>Easting</b></td><td><b>Northing</b></td><td><b>Deflection</b></td><td><b>Radius</b></td></tr>${rows}</table>`;
+}
+function baUseFit() {
+  const F = BA.fit; if (!F) return;
+  setCentreline(F.PI.map(p => toLL(p[0], p[1])), 'Best-fit alignment'); RD.radii = F.radii.slice();
+  status(`Best-fit alignment set as the centreline with the fitted radii (${F.radii.filter(r => r > 0).map(r => fmt(r, 0)).join(', ') || 'no curves'} m) – press ▶ Run road study.`, 'ok'); baInfo();
+}
+function baCSV() {
+  const F = BA.fit; if (!F) return; const L0 = ['Point,Easting,Northing,Chainage,Offset (+R / -L)'];
+  F.res.slice().sort((a, b) => a.ch - b.ch).forEach(r => { const [x, y] = TX(r.E, r.N); L0.push([`"${String((r.p && r.p.id) || '').replace(/"/g, '')}"`, x.toFixed(3), y.toFixed(3), fmtCh(r.ch), r.off.toFixed(3)].join(',')); });
+  download(new Blob(['﻿' + L0.join('\r\n')], { type: 'text/csv' }), 'best_fit_offsets.csv');
+}
+// ---------- B. route search over the ground ----------
+function baParseXY(s) { const n = String(s).split(/[\s,;]+/).map(Number).filter(isFinite); if (n.length < 2) return null; const ll = Math.abs(n[0]) <= 90 && Math.abs(n[1]) <= 180 ? [n[0], n[1]] : fromProj(n[0], n[1]); return toU(ll[0], ll[1]); }
+function baShowSE() { const f = q => { if (!q) return ''; const [x, y] = TX(q[0], q[1]); return `${x.toFixed(2)}, ${y.toFixed(2)}`; }; if (BA.S) $('baStart').value = f(BA.S); if (BA.E) $('baEnd').value = f(BA.E); }
+function baHeap() { const a = [], p = []; return { push(k, v) { a.push(k); p.push(v); let i = a.length - 1; while (i) { const j = (i - 1) >> 1; if (p[j] <= p[i]) break; [a[i], a[j]] = [a[j], a[i]]; [p[i], p[j]] = [p[j], p[i]]; i = j; } }, pop() { const k = a[0], v = p[0], lk = a.pop(), lv = p.pop(); if (a.length) { a[0] = lk; p[0] = lv; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < a.length && p[l] < p[m]) m = l; if (r < a.length && p[r] < p[m]) m = r; if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; [p[i], p[m]] = [p[m], p[i]]; i = m; } } return [k, v]; }, get size() { return a.length; } }; }
+async function baRoute() {
+  const S0 = baParseXY($('baStart').value) || BA.S, E0 = baParseXY($('baEnd').value) || BA.E;
+  if (!S0 || !E0) return status('Give the start and end points (type E, N or click them on the map).', 'warn');
+  BA.S = S0; BA.E = E0; const D = Math.hypot(E0[0] - S0[0], E0[1] - S0[1]); if (D < 20) return status('Start and end are too close.', 'warn');
+  const c = readCrit(), gm = (+$('baGmax').value || c.gmax * 100) / 100, det = 1 + (+$('baDet').value || 40) / 100, half = D * Math.sqrt(det * det - 1) / 2 + 20;
+  const ux = (E0[0] - S0[0]) / D, uy = (E0[1] - S0[1]) / D, mx = (S0[0] + E0[0]) / 2, my = (S0[1] + E0[1]) / 2;
+  const corners = [[-D * det / 2 - 20, -half], [D * det / 2 + 20, -half], [D * det / 2 + 20, half], [-D * det / 2 - 20, half]].map(([a, b]) => [mx + ux * a - uy * b, my + uy * a + ux * b]);
+  const bb = { x0: Math.min(...corners.map(q => q[0])), x1: Math.max(...corners.map(q => q[0])), y0: Math.min(...corners.map(q => q[1])), y1: Math.max(...corners.map(q => q[1])) };
+  busy(true, 'Reading the ground surface…');
+  try {
+    const src = $('baGnd').value; let surf, note;
+    if ((src === 'tin' || src === 'auto') && S.survey.length >= 3 && (src === 'tin' || S.survey.some(p => p.E >= bb.x0 && p.E <= bb.x1 && p.N >= bb.y0 && p.N <= bb.y1))) { surf = tinFrom(S.survey.map(p => [p.E, p.N, p.z]), bb); note = 'survey points (TIN)'; }
+    else if ((src === 'tif' || src === 'auto') && useTif(src === 'tif' ? 'tif' : 'auto', bb)) { surf = tifSurface(bb); note = 'GeoTIFF'; }
+    else if (src === 'tin' || src === 'tif') throw new Error(src === 'tin' ? 'no survey points loaded' : 'no GeoTIFF loaded for this area');
+    else { surf = await demSurface(bb); note = 'free global DEM (~30 m)'; }
+    busy(true, 'Searching routes…'); await new Promise(r => setTimeout(r, 20));
+    const cell = Math.max(+$('baCell').value || 0, surf.cell, D / 300), g = G.makeGrid(bb, cell), Z = g.z;
+    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) { const x = g.x0 + i * cell, y = g.y0 + j * cell, inE = Math.hypot(x - S0[0], y - S0[1]) + Math.hypot(x - E0[0], y - E0[1]) <= D * det + 2 * cell; Z[j * g.nx + i] = inE ? G.sample(surf, x, y) : NaN; }
+    const node = q => [Math.round((q[0] - g.x0) / cell), Math.round((q[1] - g.y0) / cell)], [si, sj] = node(S0), [ei, ej] = node(E0), sK = sj * g.nx + si, eK = ej * g.nx + ei;
+    if (!(Z[sK] === Z[sK]) || !(Z[eK] === Z[eK])) throw new Error('no ground levels at the start or end point – check the ground source covers both');
+    const MV = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+    const prof = [{ name: 'Shortest', a: 0, b: 0, col: '#546e7a' }, { name: 'Balanced', a: 0.6, b: 10, col: '#F2A516' }, { name: 'Flattest', a: 2.5, b: 45, col: '#2e7d32' }];
+    const routes = [];
+    for (const pr of prof) {
+      const N = g.nx * g.ny, cost = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), H = baHeap(), hD = k => Math.hypot((k % g.nx - ei), (Math.floor(k / g.nx) - ej)) * cell;
+      cost[sK] = 0; H.push(sK, hD(sK));
+      while (H.size) { const [k] = H.pop(); if (done[k]) continue; done[k] = 1; if (k === eK) break; const i = k % g.nx, j = (k - i) / g.nx;
+        for (const [di, dj] of MV) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= g.nx || j2 >= g.ny) continue; const k2 = j2 * g.nx + i2; if (done[k2] || !(Z[k2] === Z[k2])) continue;
+          const d = Math.hypot(di, dj) * cell, s = Math.abs(Z[k2] - Z[k]) / d, w = d * (1 + pr.a * (s / gm) ** 2) + (s > gm ? pr.b * d * (s - gm) / gm : 0), nc = cost[k] + w;
+          if (nc < cost[k2]) { cost[k2] = nc; from[k2] = k; H.push(k2, nc + hD(k2)); } } }
+      if (from[eK] < 0) throw new Error('no route found inside the search area – increase the max. detour');
+      const path = []; for (let k = eK; k >= 0; k = from[k]) { path.push([g.x0 + (k % g.nx) * cell, g.y0 + Math.floor(k / g.nx) * cell]); if (k === sK) break; } path.reverse(); path[0] = S0.slice(); path[path.length - 1] = E0.slice();
+      let P = baDP(path, Math.max(1.5 * cell, 2)).map(i => path[i]);
+      for (let r = 1; r < P.length - 1;) { const a = Math.atan2(P[r][1] - P[r - 1][1], P[r][0] - P[r - 1][0]), b = Math.atan2(P[r + 1][1] - P[r][1], P[r + 1][0] - P[r][0]); let dA = Math.abs(b - a); if (dA > Math.PI) dA = 2 * Math.PI - dA; if (dA < 2 * Math.PI / 180) P.splice(r, 1); else r++; }
+      const ali = G.buildAli(P, [], c.Rdef), ds = Math.max(1, cell / 2), gz = [];
+      for (let s = 0; s <= ali.L; s += ds) { const q = G.ptAt(ali, s); gz.push(G.sample(surf, q.E, q.N)); }
+      for (let i = 0; i < gz.length; i++) if (!(gz[i] === gz[i])) gz[i] = i ? gz[i - 1] : gz.find(v => v === v);
+      const fw = gz.slice(), bw = gz.slice(), st = gm * ds; for (let i = 1; i < gz.length; i++) fw[i] = Math.min(Math.max(gz[i], fw[i - 1] - st), fw[i - 1] + st); for (let i = gz.length - 2; i >= 0; i--) bw[i] = Math.min(Math.max(gz[i], bw[i + 1] - st), bw[i + 1] + st);
+      const W = c.cw + 2 * (c.type === 'urban' ? c.fp : c.sh); let cut = 0, fill = 0, gmaxT = 0, gsum = 0, gn = 0; const win = Math.max(1, Math.round(20 / ds));
+      for (let i = 0; i < gz.length; i++) { const zd = (fw[i] + bw[i]) / 2, dz = zd - gz[i]; if (dz > 0) fill += dz * W * ds; else cut -= dz * W * ds; if (i + win < gz.length) { const s = Math.abs(gz[i + win] - gz[i]) / (win * ds); gmaxT = Math.max(gmaxT, s); gsum += s; gn++; } }
+      routes.push({ ...pr, P, ali, L: ali.L, cut, fill, gmaxT, gavg: gn ? gsum / gn : 0, nC: ali.curves.length, Rmin: ali.curves.length ? Math.min(...ali.curves.map(q => q.R)) : 0 });
+    }
+    const best = routes.reduce((bi, r, i) => (r.cut + r.fill) < (routes[bi].cut + routes[bi].fill) ? i : bi, 0);
+    BA.routes = routes; BA.sel = best; BA.note = note; BA.cell = cell; baRouteRender(); drawAll();
+    status(`3 routes found on the ${note} (${cell.toFixed(1)} m grid). Least earthwork: ${routes[best].name} – ${fmt(routes[best].L, 0)} m, ≈ ${fmt(routes[best].cut + routes[best].fill, 0)} m³. Choose one and press ✓ Use selected route.`, 'ok');
+  } catch (e) { status('Route search failed: ' + e.message, 'err'); console.error(e); }
+  busy(false); baInfo();
+}
+function baRouteRender() {
+  const R = BA.routes; if (!R) { $('baRouteRes').innerHTML = ''; return; } const sh = Math.min(...R.map(r => r.L));
+  $('baRouteRes').innerHTML = `<table class="cftbl batbl"><tr><td></td><td><b>Route</b></td><td><b>Length</b></td><td><b>Ground grade max / avg</b></td><td><b>Earthwork ≈ cut / fill</b></td><td><b>Curves</b></td></tr>${R.map((r, i) => `<tr class="${i === BA.sel ? 'sel' : ''}"><td><input type="radio" name="baR" value="${i}" ${i === BA.sel ? 'checked' : ''}></td><td><i style="background:${r.col}"></i>${r.name}</td><td>${fmt(r.L, 0)} m${r.L > sh + 0.5 ? ` <small>(+${((r.L / sh - 1) * 100).toFixed(0)}%)</small>` : ''}</td><td>${(r.gmaxT * 100).toFixed(1)}% / ${(r.gavg * 100).toFixed(1)}%</td><td>${fmt(r.cut, 0)} / ${fmt(r.fill, 0)} m³</td><td>${r.nC}${r.nC ? ` (min R ${fmt(r.Rmin, 0)})` : ''}</td></tr>`).join('')}</table>
+    <div class="hint">Ground: ${BA.note}, ${BA.cell.toFixed(1)} m grid. Earthwork is a quick estimate (grade line limited to the max. grade, road width only) to compare routes – run the road study for real volumes.</div>`;
+  $('baRouteRes').querySelectorAll('input[name=baR]').forEach(r => r.onchange = () => { BA.sel = +r.value; baRouteRender(); drawAll(); baInfo(); });
+}
+function baUseRoute() { const r = BA.routes && BA.routes[BA.sel]; if (!r) return; setCentreline(r.P.map(p => toLL(p[0], p[1])), `${r.name} route`); status(`${r.name} route set as the centreline (${fmt(r.L, 0)} m) – press ▶ Run road study.`, 'ok'); baInfo(); }
+function baDraw() {
+  if (BA.fit && L.polyline) { L.polyline(baAliPoly(BA.fit.ali, 2).map(p => toLL(p[0], p[1])), { color: '#e91e63', weight: 3, dashArray: '8 5', interactive: false }).addTo(LG.other); BA.fit.PI.forEach((p, i) => L.circleMarker(toLL(p[0], p[1]), { radius: 4, color: '#e91e63', weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(i === 0 ? 'Start' : i === BA.fit.PI.length - 1 ? 'End' : 'PI' + i).addTo(LG.other)); }
+  if (BA.routes) BA.routes.forEach((r, i) => L.polyline(baAliPoly(r.ali, 5).map(p => toLL(p[0], p[1])), { color: r.col, weight: i === BA.sel ? 5 : 2.5, opacity: i === BA.sel ? 1 : 0.7, interactive: false }).addTo(LG.other));
+  [[BA.S, 'Start', '#2e7d32'], [BA.E, 'End', '#c62828']].forEach(([q, t, col]) => { if (q) L.circleMarker(toLL(q[0], q[1]), { radius: 7, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1 }).bindTooltip(t, { permanent: true, direction: 'top' }).addTo(LG.other); });
+}
+$('baSrc').onchange = () => { if ($('baSrc').value === 'file' && !BA.file.length) $('baFile').click(); baInfo(); };
+$('baFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const txt = /\.(xlsx|xlsm|xls)$/i.test(f.name) ? (await readXLSX(await f.arrayBuffer()))[0].rows.map(r => (r || []).join(',')).join('\n') : await f.text(); const { pts } = parseTable(txt, 'auto'); if (pts.length && !RD.ll && !S.survey.length) ensureZone(pts[0].lat, pts[0].lon); BA.file = pts.map(p => { const [E, N] = toU(p.lat, p.lon); return { ...p, E, N }; }); $('baSrc').value = 'file'; status(`${BA.file.length} points loaded for the best-fit alignment.`, BA.file.length >= 4 ? 'ok' : 'warn'); } catch (er) { status('Could not read the file: ' + er.message, 'err'); } baInfo(); };
+$('baFit').onclick = baFitRun; $('baUseFit').onclick = baUseFit; $('baCSV').onclick = baCSV;
+$('baPick').onclick = () => startDraw('routese');
+$('baGo').onclick = baRoute; $('baUseRoute').onclick = baUseRoute;
+$('baFromCL').onclick = () => { if (!RD.ll) return status('No centreline yet.', 'warn'); BA.S = toU(...RD.ll[0]); BA.E = toU(...RD.ll[RD.ll.length - 1]); baShowSE(); drawAll(); };
+baInfo();
+
+// ================= ACCOUNTS & PLANS (Supabase) =================
+const ACC_CFG = {
+  url: 'https://diivicaviqrfarjxlhmo.supabase.co',
+  key: 'sb_publishable_vdKQjU4YcfsiO8jPp8u8Jg_9avAlWKu',            // Supabase publishable / anon key – public by design (never the service_role key)
+  gating: false,      // true = PRO features locked for Free / expired trials
+  contact: '',        // sales contact shown on the upgrade screen (e.g. WhatsApp number or email)
+  trialDays: 14
+};
+const PRO_FEATURES = {
+  rXLSX: 'Road study Excel (formulas)', rDXFp: 'Plan DXF', rDXFs: 'Profile & sections DXF', rXML: 'LandXML for Civil 3D', soCSV: 'Stake-out Excel', soDXF: 'Stake-out DXF', bkDXF: 'Profile DXF',
+  vDXF: 'Vector map DXF', gmXLSX: 'Grid points Excel', gmDXF: 'Grid points DXF', lbXLSX: 'Levelling book Excel', cfRun: 'Cut & fill volumes', cfXLSX: 'Cut & fill Excel', cfDXF: 'Cut & fill DXF', cfPDF: 'Cut & fill report',
+  baFit: 'Best-fit alignment', baGo: 'Route search', k3Go: '3D KML', tlGo: 'Imagery timeline PDF', bDXF: 'DXF export', bXMLs: 'LandXML surface', dxfImport: 'DXF import'
+};
+const ACC = { sb: null, user: null, prof: null, ready: false };
+function accPlan() {
+  if (!ACC.user || !ACC.prof) return { id: 'guest', label: 'Free', pro: false };
+  const p = ACC.prof, now = Date.now();
+  if ((p.plan === 'pro' || p.plan === 'team') && (!p.pro_until || new Date(p.pro_until).getTime() > now)) return { id: p.plan, label: p.plan === 'team' ? 'PRO Team' : 'PRO', pro: true, until: p.pro_until };
+  if (p.plan === 'trial' && new Date(p.trial_ends).getTime() > now) { const d = Math.ceil((new Date(p.trial_ends).getTime() - now) / 864e5); return { id: 'trial', label: `PRO trial · ${d} day${d === 1 ? '' : 's'} left`, pro: true, days: d }; }
+  return { id: 'free', label: p.plan === 'trial' ? 'Free (trial ended)' : 'Free', pro: false };
+}
+const accPro = () => !ACC_CFG.gating || accPlan().pro;
+async function accLoadProfile() {
+  ACC.prof = null; if (!ACC.user) return;
+  try { const { data, error } = await ACC.sb.from('profiles').select('*').eq('id', ACC.user.id).single(); if (error) throw error; ACC.prof = data; }
+  catch (e) { console.warn('profile', e); ACC.prof = { plan: 'trial', trial_ends: new Date(new Date(ACC.user.created_at || Date.now()).getTime() + ACC_CFG.trialDays * 864e5).toISOString(), email: ACC.user.email }; }
+}
+function accBadge() {
+  const b = $('accBtn'); if (!b) return; const pl = accPlan();
+  b.style.display = ACC_CFG.key ? '' : 'none'; const tag = document.querySelector('.top .tag'); if (tag) tag.style.display = ACC_CFG.key ? 'none' : '';
+  b.className = 'accbtn ' + (pl.pro ? 'pro' : ACC.user ? 'free' : 'guest');
+  b.innerHTML = ACC.user ? `<b>${pl.pro ? '★' : '○'}</b><span>${esc(pl.label)}</span>` : '<b>👤</b><span>Sign in</span>';
+  document.querySelectorAll('button[id]').forEach(x => x.classList.toggle('locked', ACC_CFG.gating && !!PRO_FEATURES[x.id] && !pl.pro));
+}
+function accView(v, msg, kind) {
+  const D = $('accDlg'), pl = accPlan(); D.classList.add('on');
+  const m = msg ? `<div class="accmsg ${kind || ''}">${msg}</div>` : '';
+  const shell = (t, body) => `<div class="accbox"><div class="acchead"><b>${t}</b><button id="accX" title="Close">✕</button></div><div class="accbody">${m}${body}</div></div>`;
+  if (!ACC_CFG.key) { D.innerHTML = shell('Accounts', '<p>Accounts are not connected yet.</p>'); }
+  else if (v === 'upgrade') {
+    D.innerHTML = shell('★ X-SEC PRO feature', `<p><b>${esc(ACC.upFeature || 'This feature')}</b> is part of <b>X-SEC PRO</b>.</p>
+      <ul class="accl"><li>Excel with live formulas, DXF and LandXML exports</li><li>Cut &amp; fill and soil-stock volumes</li><li>Best-fit alignment and route search</li><li>DXF import from AutoCAD / Civil 3D</li><li>Reports without the "Free version" watermark</li></ul>
+      ${ACC.user ? `<p>Your plan: <b>${esc(pl.label)}</b>.</p><button class="btn amber" id="accBuy">★ Upgrade to PRO</button>` : `<p>Create a free account to start a <b>${ACC_CFG.trialDays}-day PRO trial</b>.</p><button class="btn amber" id="accGoUp">Create account – free trial</button><button class="btn alt" id="accGoIn" style="margin-top:6px">I have an account – sign in</button>`}`);
+  } else if (ACC.user && v !== 'newpw') {
+    D.innerHTML = shell('My account', `<table class="cftbl"><tr><td>Email</td><td>${esc(ACC.user.email || '')}</td></tr><tr><td>Name</td><td><input id="accName" value="${esc((ACC.prof && ACC.prof.full_name) || '')}"></td></tr><tr><td>Company</td><td><input id="accCo" value="${esc((ACC.prof && ACC.prof.company) || '')}"></td></tr>
+      <tr><td>Plan</td><td><b>${esc(pl.label)}</b>${pl.until ? ` · until ${new Date(pl.until).toLocaleDateString()}` : ''}</td></tr></table>
+      <div class="pfbtns"><button class="btn" id="accSave">Save</button>${pl.id === 'pro' || pl.id === 'team' ? '' : '<button class="btn amber" id="accBuy">★ Upgrade to PRO</button>'}</div>
+      <div class="pfbtns"><button class="btn alt" id="accOut">Sign out</button></div>`);
+  } else if (v === 'newpw') {
+    D.innerHTML = shell('Set a new password', `<div class="fld">New password<input id="accPw1" type="password" autocomplete="new-password"></div><div class="pfbtns"><button class="btn amber" id="accSetPw">Save password</button></div>`);
+  } else if (v === 'up') {
+    D.innerHTML = shell('Create your X-SEC PRO account', `<p class="hint">Free account with a ${ACC_CFG.trialDays}-day PRO trial.</p>
+      <div class="fld">Full name<input id="accN" autocomplete="name"></div><div class="fld">Company<input id="accC" autocomplete="organization"></div>
+      <div class="fld">Email<input id="accE" type="email" autocomplete="email"></div><div class="fld">Password (min. 8 characters)<input id="accP" type="password" autocomplete="new-password"></div>
+      <div class="pfbtns"><button class="btn amber" id="accDoUp">Create account</button></div><p class="hint">Already registered? <a href="#" id="accToIn">Sign in</a></p>`);
+  } else if (v === 'reset') {
+    D.innerHTML = shell('Reset password', `<div class="fld">Email<input id="accE" type="email" autocomplete="email"></div><div class="pfbtns"><button class="btn amber" id="accDoReset">Send reset link</button></div><p class="hint"><a href="#" id="accToIn">Back to sign in</a></p>`);
+  } else {
+    D.innerHTML = shell('Sign in to X-SEC PRO', `<div class="fld">Email<input id="accE" type="email" autocomplete="email"></div><div class="fld">Password<input id="accP" type="password" autocomplete="current-password"></div>
+      <div class="pfbtns"><button class="btn amber" id="accDoIn">Sign in</button></div><p class="hint"><a href="#" id="accToUp">Create a free account</a> · <a href="#" id="accToReset">Forgot password?</a></p>`);
+  }
+  const on = (id, fn) => { const e = $(id); if (e) e.onclick = ev => { ev.preventDefault(); fn(); }; };
+  on('accX', accClose); on('accToIn', () => accView('in')); on('accToUp', () => accView('up')); on('accToReset', () => accView('reset')); on('accGoUp', () => accView('up')); on('accGoIn', () => accView('in'));
+  on('accBuy', () => accView(ACC.user ? 'acct' : 'in', `Online payment is coming soon. To buy PRO now, contact Hashim Survey${ACC_CFG.contact ? ': <b>' + esc(ACC_CFG.contact) + '</b>' : ''} – your account is upgraded the same day.`, 'info'));
+  on('accDoIn', accSignIn); on('accDoUp', accSignUp); on('accDoReset', accReset); on('accOut', accSignOut); on('accSave', accSaveProf); on('accSetPw', accSetPw);
+  D.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { const b = D.querySelector('.btn.amber'); if (b) b.click(); } });
+  const f = D.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
+}
+const accClose = () => $('accDlg').classList.remove('on');
+const accVal = id => ($(id) ? $(id).value.trim() : '');
+async function accSignIn() {
+  const email = accVal('accE'), password = $('accP').value; if (!email || !password) return accView('in', 'Type your email and password.', 'err');
+  const { error } = await ACC.sb.auth.signInWithPassword({ email, password });
+  if (error) return accView('in', /confirm/i.test(error.message) ? 'Please confirm your email first – check your inbox for the link from X-SEC PRO.' : 'Sign in failed: ' + esc(error.message), 'err');
+  accClose(); status('Signed in to X-SEC PRO.', 'ok');
+}
+async function accSignUp() {
+  const email = accVal('accE'), password = $('accP').value, full_name = accVal('accN'), company = accVal('accC');
+  if (!email || password.length < 8) return accView('up', 'Type your email and a password of at least 8 characters.', 'err');
+  const { data, error } = await ACC.sb.auth.signUp({ email, password, options: { data: { full_name, company }, emailRedirectTo: location.origin + location.pathname } });
+  if (error) return accView('up', 'Could not create the account: ' + esc(error.message), 'err');
+  if (data && data.session) { accClose(); status(`Welcome ${full_name || ''} – your ${ACC_CFG.trialDays}-day PRO trial has started.`, 'ok'); }
+  else accView('in', `Account created. We sent a confirmation link to <b>${esc(email)}</b> – open it, then sign in here.`, 'ok');
+}
+async function accReset() {
+  const email = accVal('accE'); if (!email) return accView('reset', 'Type your email.', 'err');
+  const { error } = await ACC.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  accView('in', error ? 'Could not send the link: ' + esc(error.message) : `If an account exists for <b>${esc(email)}</b>, a reset link is on its way.`, error ? 'err' : 'ok');
+}
+async function accSetPw() { const pw = $('accPw1').value; if (pw.length < 8) return accView('newpw', 'At least 8 characters.', 'err'); const { error } = await ACC.sb.auth.updateUser({ password: pw }); if (error) return accView('newpw', esc(error.message), 'err'); accClose(); status('Password changed.', 'ok'); }
+async function accSignOut() { await ACC.sb.auth.signOut(); accClose(); status('Signed out.'); }
+async function accSaveProf() {
+  const { error } = await ACC.sb.from('profiles').update({ full_name: accVal('accName'), company: accVal('accCo') }).eq('id', ACC.user.id);
+  if (error) return accView('acct', 'Could not save: ' + esc(error.message), 'err');
+  await accLoadProfile(); if (ACC.prof && ACC.prof.company && !$('mCompany').value) $('mCompany').value = ACC.prof.company; accView('acct', 'Saved.', 'ok');
+}
+function accUpgrade(feature) { ACC.upFeature = feature; accView('upgrade'); }
+async function accInit() {
+  accBadge(); if (!ACC_CFG.key) return;
+  if (!window.supabase || !window.supabase.createClient) { console.warn('supabase-js not loaded'); return; }
+  ACC.sb = window.supabase.createClient(ACC_CFG.url, ACC_CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  ACC.sb.auth.onAuthStateChange(async (ev, session) => {
+    ACC.user = session ? session.user : null; await accLoadProfile(); accBadge();
+    if (ev === 'PASSWORD_RECOVERY') accView('newpw');
+    if (ev === 'SIGNED_IN' && ACC.prof && ACC.prof.company && !$('mCompany').value) $('mCompany').value = ACC.prof.company;
+  });
+  const { data } = await ACC.sb.auth.getSession(); ACC.user = data && data.session ? data.session.user : null; await accLoadProfile(); ACC.ready = true; accBadge();
+}
+// lock PRO buttons (only when gating is on)
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[id]'); if (!b || !PRO_FEATURES[b.id] || accPro()) return; e.preventDefault(); e.stopImmediatePropagation(); accUpgrade(PRO_FEATURES[b.id]); }, true);
+$('accBtn').onclick = () => accView(ACC.user ? 'acct' : 'in');
+$('accDlg').addEventListener('click', e => { if (e.target.id === 'accDlg') accClose(); });
+accInit();
+
 function setMode(m) {
   if (drawMode) endDraw();
   S.mode = m;
@@ -5624,6 +5985,18 @@ updateZoneUI(); renderResults(); enableOut();
 <li><b>Use road from vector map</b> – pick a road digitized in the Vector map tab.</li>
 </ul>
 <p>Then set the criteria and press <span class="ui">▶ Run road study</span>.</p>
+</section>
+
+<section id="h-best" data-t="Best alignment from points" data-sub="1">
+<h3>🎯 Best alignment from points</h3>
+<h4>A · Fit a centreline to road shots</h4>
+<p>For an existing road or track surveyed as scattered points (e.g. rehabilitation). Choose the points (the survey points loaded, or <i>Load a points file…</i>) and say whether they are <b>on the centreline</b> or <b>on both edges</b>. Press <span class="ui">▶ Fit best alignment</span>:</p>
+<ul><li>the points are put in order along the road and averaged across it (for edge shots the centre is the middle between the two edges, and the road width is reported);</li>
+<li>straight runs (at least the <b>min. straight length</b>) are found from the change of direction; the <b>PIs</b> are where neighbouring straights meet;</li>
+<li>every bend gets the <b>radius</b> that follows the shots best (not below the <b>min. radius</b>).</li></ul>
+<p>The result shows the PI coordinates, deflections, radii and how closely the alignment follows the shots (RMS and largest distance). <span class="ui">✓ Use this alignment</span> makes it the centreline with those radii; <span class="ui">⬇ Point offsets CSV</span> lists every shot with its chainage and offset.</p>
+<h4>B · Search the best route</h4>
+<p>For a new road between two points. Type the <b>start</b> and <b>end</b> (E, N) or click them on the map, choose the ground levels (survey points, GeoTIFF or the free DEM), the <b>max. grade</b> and how far the road may <b>detour</b>. <span class="ui">▶ Search routes</span> compares three routes – <b>Shortest</b>, <b>Balanced</b> and <b>Flattest</b> – with length, ground grades, a quick earthwork estimate and the number of curves. The one with the least earthwork is selected; choose any and press <span class="ui">✓ Use selected route</span>, then run the road study for the real volumes.</p>
 </section>
 
 <section id="h-criteria" data-t="Design criteria" data-sub="1">
