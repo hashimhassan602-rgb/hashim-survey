@@ -279,8 +279,15 @@
   .accbtn.pro{background:#F2A516;border-color:#F2A516;color:#0F2A3F}.accbtn.free{background:#fff;color:#0F2A3F}
   @media (max-width:760px){.accbtn span{display:none}}
   button.locked::after{content:' 🔒';font-size:11px}
+  .sltbl td,.sltbl th{font-size:12px;padding:3px 5px;white-space:nowrap}.slbar{display:flex;width:56px;height:8px;margin-top:2px;border:1px solid #3e2f22;border-radius:2px;overflow:hidden}.slbar i{display:block;height:100%}
+  .slck{margin:8px 0 0;padding-left:18px;font-size:12.5px}.slck li{margin:2px 0}.slck li.err{color:#b3261e}.slck li.warn{color:#9a6700}.slck li.ok{color:#2e7d32}.slck li.info{color:#455a64}
+  #accDlg .accg{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #c7ccd1;font-weight:600}#accDlg .accg:hover{background:#f5f7f9}
+  #accDlg .accor{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#7b8794;font-size:12px}#accDlg .accor:before,#accDlg .accor:after{content:'';flex:1;height:1px;background:#dde3e8}
   #accDlg{position:fixed;inset:0;z-index:4900;background:rgba(9,22,33,.55);display:none;align-items:center;justify-content:center;padding:16px}
   #accDlg.on{display:flex}
+  #accDlg.gate{z-index:9000;background:radial-gradient(circle at 30% 20%,#1d4566 0,#0F2A3F 55%,#081a28 100%);flex-direction:column}
+  #accDlg .gatehead{color:#fff;text-align:center;margin-bottom:16px}#accDlg .gatehead h2{margin:6px 0 2px;font:700 26px 'Space Grotesk',Inter,sans-serif;letter-spacing:.5px}#accDlg .gatehead h2 span{color:#F2A516}#accDlg .gatehead p{margin:0;opacity:.8;font-size:13.5px}
+  body.accgate{overflow:hidden}
   #accDlg .accbox{background:#fff;width:min(440px,100%);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
   #accDlg .acchead{background:#0F2A3F;color:#fff;padding:12px 16px;display:flex;align-items:center;border-bottom:3px solid #F2A516}
   #accDlg .acchead b{font:700 16px 'Space Grotesk',Inter,sans-serif}#accDlg .acchead button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 9px;cursor:pointer}
@@ -531,6 +538,19 @@
         <div class="hint">In the profile under the map: drag a PVI to move it, double-click to add one, right-click to delete.</div>
       </div>
       <div class="card"><h2><b>5</b> Results</h2><div id="rRes"></div></div>
+      <div class="card slcard">
+        <h2>🪨 Soil investigation <span class="hint" style="font-weight:400">(boreholes &amp; test pits)</span></h2>
+        <div class="hint" style="margin-top:-4px">Import the logs as Excel / CSV – one row per layer. Placed by chainage + offset or by Easting/Northing. Layers, rock line and water table are drawn on the long section.</div>
+        <div class="btns"><button class="btn" id="slImport">📥 Import soil logs</button><button class="btn alt" id="slTpl">Template</button></div>
+        <input type="file" id="slFile" accept=".xlsx,.csv,.txt" hidden>
+        <div class="grid2" style="margin-top:8px">
+          <div class="fld">Long section view<select id="slView" style="font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:7px"><option value="join">Join layers between logs</option><option value="col">Log columns only</option></select></div>
+          <div class="fld">Min. clearance above water (m)<input id="slClear" type="number" step="0.1" value="1"></div>
+        </div>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" id="slShow" checked> Show soil on the profile</label>
+        <div id="slBox" style="margin-top:8px"></div>
+        <div class="grid2" style="margin-top:8px"><button class="btn alt" id="slXLSX" disabled>Excel</button><button class="btn alt" id="slDXF" disabled>DXF long section</button><button class="btn alt" id="slPDF" disabled>PDF soil report</button><button class="btn alt" id="slClearData" disabled>Remove soil data</button></div>
+      </div>
       <div class="card">
         <h2><b>6</b> Road features &amp; engineering review</h2>
         <div class="hint" style="margin-top:-4px">Start/end, intersections (auto-detected with Vector map roads), curves, vertical points and crossings are listed in the <b>Features &amp; review</b> panel under the map. Each item must be approved by an engineer.</div>
@@ -1728,7 +1748,7 @@ function profile() {
 function drawAll() {
   Object.values(LG).forEach(g => { if (g !== LG.draw) g.clearLayers(); });
   if (S.mode === 'vec') { drawVec(); gmPlots(); gmDraw(); return; }
-  if (S.mode === 'road') { drawRoad(); baDraw(); return; }
+  if (S.mode === 'road') { drawRoad(); baDraw(); if (typeof soilMap === 'function') soilMap(); return; }
   if (S.mode === 'cf') { cfDrawMap(); return; }
   if (S.mode === 'geo') { drawVec(); if (S.boundary) L.polygon(S.boundary, { color: COL.bound, weight: 3, fillOpacity: 0.05 }).addTo(LG.bound); if (RD.ll) L.polyline(RD.ali ? roadLine(0).map(p => toLL(p[0], p[1])) : RD.ll, { color: COL.prof, weight: 3 }).addTo(LG.road); return; }
   // snap mode: other plots only as clickable outlines
@@ -2653,7 +2673,7 @@ function drawRoad() {
 
 // ---------- side panels ----------
 function renderRoadPanels() {
-  const ali = RD.ali;
+  const ali = RD.ali; if (typeof soilRender === 'function') setTimeout(() => soilRender(false), 0);
   // curve table
   const ct = $('rCurves');
   if (!ali || !ali.curves.length) ct.innerHTML = `<div class="empty">${ali ? 'No bends – straight road.' : 'Run the study to compute curves.'}</div>`;
@@ -2719,8 +2739,8 @@ function drawProfCanvas() {
   const cv = $('rProf'), { w, h, dpr } = fitCanvas(cv), ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
   if (!RD.res) { ctx.fillStyle = '#66737f'; ctx.font = '13px Inter,Arial'; ctx.fillText('Run the road study to see the longitudinal profile.', 20, 30); PV = null; return; }
-  const L = RD.ali.L, gz = RD.gp.filter(p => p.z === p.z).map(p => p.z), ds = RD.st.map(s => s.zd);
-  let zmin = Math.min(...gz, ...ds), zmax = Math.max(...gz, ...ds); const pad = Math.max((zmax - zmin) * 0.12, 1); zmin -= pad; zmax += pad;
+  const L = RD.ali.L, gz = RD.gp.filter(p => p.z === p.z).map(p => p.z), ds = RD.st.map(s => s.zd), sz = typeof soilZs === 'function' ? soilZs() : [];
+  let zmin = Math.min(...gz, ...ds, ...sz), zmax = Math.max(...gz, ...ds, ...sz); const pad = Math.max((zmax - zmin) * 0.12, 1); zmin -= pad; zmax += pad;
   const m = { l: 62, r: 16, t: 22, b: 40 }, X = ch => m.l + ch / L * (w - m.l - m.r), Y = z => h - m.b - (z - zmin) / (zmax - zmin) * (h - m.t - m.b);
   PV = { X, Y, m, w, h, L, zmin, zmax, ich: x => (x - m.l) / (w - m.l - m.r) * L, iz: y => zmin + (h - m.b - y) / (h - m.t - m.b) * (zmax - zmin) };
   ctx.font = '11px Inter,Arial'; ctx.lineWidth = 1;
@@ -2753,6 +2773,7 @@ function drawProfCanvas() {
     ctx.save(); ctx.translate(X(f.ch) + 3, m.t + 16); ctx.rotate(Math.PI / 2); ctx.font = '10px Inter,Arial'; ctx.fillStyle = ST_COL[f.status]; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(f.name.slice(0, 28), 0, 0); ctx.restore();
     if (f.manual && f.manual.invert !== '' && f.manual.invert != null) { ctx.fillStyle = ST_COL[f.status]; ctx.fillRect(X(f.ch) - 4, Y(+f.manual.invert) - 2, 8, 4); }
   });
+  if (typeof soilDrawProf === 'function') soilDrawProf(ctx, X, Y, m, w, h);
   // selected section marker
   const s = RD.st[RD.xs]; if (s) { ctx.strokeStyle = '#ff1744'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(s.ch), m.t); ctx.lineTo(X(s.ch), h - m.b); ctx.stroke(); ctx.setLineDash([]); }
   ctx.fillStyle = '#66737f'; ctx.font = '11px Inter,Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
@@ -3315,7 +3336,7 @@ function projectData() {
   const inputs = {}; ids.forEach(id => inputs[id] = $(id).value);
   return { app: 'site-snap-report', version: 3, saved: new Date().toISOString(), utm: S.utm, inputs, vec: S.vec, crs: S.pcrs ? { def: S.pcrs.def, name: S.pcrs.name, code: S.pcrs.code } : null, imagery: IMG, book: { rows: BK.rows, z0: BK.z0, g: BK.g },
     survey: S.survey.map(p => ({ id: p.id, lat: p.lat, lon: p.lon, z: p.z, d: p.d })),
-    road: RD.ll ? { ll: RD.ll, name: RD.name, radii: RD.radii, pvis: RD.pvis.map(v => ({ id: v.id, ch: v.ch, z: v.z, L: v.L })), feat: RD.feat } : null };
+    road: RD.ll ? { ll: RD.ll, name: RD.name, radii: RD.radii, pvis: RD.pvis.map(v => ({ id: v.id, ch: v.ch, z: v.z, L: v.L })), feat: RD.feat } : null, soil: typeof SOIL !== 'undefined' ? { bh: SOIL.bh, view: SOIL.view, clear: SOIL.clear, file: SOIL.file } : null };
 }
 function saveLocal() { try { localStorage.setItem('snap_project', JSON.stringify(projectData())); } catch (e) { } }
 async function openProject(d) {
@@ -3327,6 +3348,7 @@ async function openProject(d) {
   if (d.crs !== undefined) { try { S.pcrs = d.crs ? CRS.parse(d.crs.def, d.crs.name, d.crs.code) : null; renderCRS(); } catch (e) { } }
   if (d.imagery && d.imagery.url) { try { setImagery(d.imagery, true); } catch (e) { } }
   if (d.book && d.book.rows) { BK.rows = d.book.rows.map(r => ({ pt: r.pt, ch: r.ch, off: r.off, rl0: r.rl0, rem: r.rem })); BK.z0 = d.book.z0 || ''; BK.g = d.book.g || ''; $('bkZ0').value = BK.z0; $('bkG').value = BK.g; bookRender(); }
+  if (d.soil && typeof SOIL !== 'undefined') { Object.assign(SOIL, d.soil); soilSave(); }
   S.survey = (d.survey || []).slice(); reproject(); renderVec(); fillPolySelect(); typeUI();
   setMode('road');
   if (d.road) {
@@ -4713,48 +4735,84 @@ const BR_EX = [
 ];
 const W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, single: 1, a: 1, an: 1 };
 const brNum = s => s == null ? null : (W2N[s] != null ? W2N[s] : +s);
+// Arabic → English keywords so the same rules read both languages
+const BR_AR = [[/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)], [/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)], [/٫/g, '.'], [/،/g, ','],
+  [/كم\s*\/\s*(?:س|ساعة)|كلم\s*\/\s*س/g, ' km/h '], [/كيلو ?متر|كلم|كم/g, ' km '], [/(\d)\s*م(?=[\s,.]|$)/g, '$1 m '], [/\sمتر\b|\sمتر(?=[\s,.]|$)|أمتار/g, ' m '],
+  [/حارتين|حارتان|مسارين|مساران/g, ' 2 lanes '], [/حارة واحدة|مسار واحد/g, ' 1 lane '], [/حارات|حارة|مسارات|مسار/g, ' lanes '],
+  [/بطول|طوله|الطول|طول/g, ' length '], [/بعرض|عرضه|العرض|عرض/g, ' width '], [/أكتاف|اكتاف|كتف|الأكتاف/g, ' shoulders '], [/السرعة التصميمية|سرعة تصميمية|بسرعة|السرعة|سرعة/g, ' speed '],
+  [/أرصفة|ارصفة|رصيف|الرصيف/g, ' footpaths '], [/جزيرة وسطية|جزيرة|الجزيرة/g, ' median '], [/مزدوج|ثنائي الاتجاه مفصول/g, ' dual '], [/حرم الطريق|حرم/g, ' row '],
+  [/صحراوي|صحراء|الصحراء/g, ' desert '], [/كثبان/g, ' dunes '], [/رملي|رمل|رمال/g, ' sand '], [/صخري|صخر|صخور/g, ' rock '], [/جبلي|جبل|جبال/g, ' mountain '], [/تلال|متموج/g, ' rolling '],
+  [/داخل المدينة|حضري|مدينة|سكني|سكنية|حي/g, ' urban residential '], [/ريفي|خارج المدينة/g, ' rural '], [/مزرعة|مزارع/g, ' farm '], [/ترابي|غير معبد/g, ' unpaved '], [/حصى|حصوي/g, ' gravel '],
+  [/إنارة|انارة|أعمدة إنارة/g, ' street lighting '], [/مواقف/g, ' parking '], [/دوارات|دوار/g, ' roundabout '], [/تقاطعات|تقاطع/g, ' junction '], [/عبارات|عبارة/g, ' culvert '], [/أودية|وادي|اودية/g, ' wadi '], [/جسور|جسر/g, ' bridge '],
+  [/شاحنات|ثقيلة/g, ' trucks '], [/بردورة|كيرب|ارصفة جانبية/g, ' kerb '], [/مياه/g, ' water '], [/كهرباء/g, ' power '], [/صرف/g, ' sewer '], [/اتصالات/g, ' telecom '], [/طريق خدمة/g, ' service road '], [/طريق سريع|طريق رئيسي/g, ' highway '], [/طريق/g, ' road ']];
 function briefParse(raw) {
-  const t = ' ' + raw.toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' ') + ' ', found = [], notes = [];
+  let s = String(raw); BR_AR.forEach(([re, to]) => { s = s.replace(re, to); });
+  const t = ' ' + s.toLowerCase().replace(/[–—]/g, '-').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d)\s*(m|km|kph|kmh)\b/g, '$1 $2').replace(/\s+/g, ' ') + ' ', found = [], notes = [];
   const m = (re) => { const r = t.match(re); return r; };
-  const num = '(\\d+(?:\\.\\d+)?)', W = '(\\d+|one|two|three|four|five|six|seven|eight|a|an|single)';
-  const urbanRx = /urban|town|city|residential|villa|street|inside|community|district|market|school|mosque|neighbo|block|sector/, ruralRx = /rural|desert|farm|highway|open land|between|wadi|mountain|track|quarry|camp|oasis|link road|access road/;
+  const num = '(\\d+(?:\\.\\d+)?)', W = '(\\d+|one|two|three|four|five|six|seven|eight|a|an|single)', M = ' ?(?:m|metres?|meters?)?';
+  const urbanRx = /urban|town|city|residential|villa|street|inside|community|district|market|school|mosque|neighbo|block|sector|sidewalk/, ruralRx = /rural|desert|farm|highway|open land|between|wadi|mountain|track|quarry|camp|oasis|link road|access road|dune/;
   const urbanScore = (t.match(new RegExp(urbanRx.source, 'g')) || []).length, ruralScore = (t.match(new RegExp(ruralRx.source, 'g')) || []).length;
   const p = { type: urbanScore > ruralScore ? 'urban' : 'rural' };
   found.push(['Road type', p.type === 'urban' ? 'Urban (inside town)' : 'Rural (open land)', urbanScore + ruralScore > 0]);
-  p.track = /track|unpaved|graded road|gravel road|earth road|sand road/.test(t);
-  p.dual = /dual|divided|median|(4|four|6|six|8|eight)[- ]?lanes?/.test(t);
-  let r = m(new RegExp(W + '[- ]?lanes?')); p.lanes = r ? brNum(r[1]) : (p.dual ? 4 : 2); if (p.track) p.lanes = r ? p.lanes : 2;
-  found.push(['Lanes', String(p.lanes), !!r]);
+  p.track = /track|unpaved|graded road|gravel|earth road|sand road|dirt road/.test(t);
+  // lanes: "2x3 lanes", "3 lanes each direction", "4 lanes", "two-lane"
+  let r, lanesRead = false, rx = m(/(\d)\s*[x×]\s*(\d)\s*(?:-| )?lanes?/);
+  const undivided = /undivided|single carriageway|single-carriageway/.test(t);
+  if (rx) { p.lanes = +rx[1] * +rx[2]; p.dual = +rx[1] >= 2; lanesRead = true; }
+  else if ((rx = m(new RegExp(W + '[- ]?lanes? (?:in )?(?:each|per|every) (?:direction|way|side)')))) { p.lanes = brNum(rx[1]) * 2; p.dual = !undivided; lanesRead = true; }
+  else { r = m(new RegExp(W + '[- ]?lanes?(?! ?\\d)')) || m(new RegExp(W + '[- ]?lanes?')); p.lanes = r ? brNum(r[1]) : null; lanesRead = !!r;
+    p.dual = !undivided && (/dual|divided|median|motorway|freeway|expressway/.test(t) || (p.lanes >= 4 && !p.track)); if (!p.lanes) p.lanes = p.dual ? 4 : 2; }
+  if (p.lanes < 1 || p.lanes > 12) { p.lanes = p.dual ? 4 : 2; lanesRead = false; }
+  found.push(['Lanes', p.dual ? `${p.lanes} (${p.lanes / 2} each way)` : String(p.lanes), lanesRead]);
   p.heavy = /truck|heavy|industrial|quarry|crusher|lorr|trailer|bus/.test(t);
-  r = m(new RegExp(num + ' ?k(?:m|ph)? ?(?:/ ?h|ph|mph)')) || m(new RegExp('speed (?:of |limit )?' + num)) || m(new RegExp(num + ' ?kmh'));
-  const main = /highway|main road|arterial|collector|link road|express/.test(t);
-  p.speed = r ? +r[1] : p.track ? 40 : p.type === 'urban' ? (main ? 60 : 40) : (main || p.dual ? 100 : 80);
+  r = m(new RegExp(num + ' ?(?:km ?/ ?h|kph|kmph|kmh|km per hour|mph)')) || m(new RegExp('speed (?:of |limit |is |= ?)?(?:design )?' + num));
+  const main = /highway|main road|arterial|collector|link road|express|motorway|freeway/.test(t), minor = /farm|access|service|local|internal|track/.test(t);
+  p.speed = r ? +r[1] : p.track ? 40 : p.type === 'urban' ? (main ? 60 : 40) : (main || p.dual ? 100 : minor ? 60 : 80);
+  if (p.speed > 140 || p.speed < 10) p.speed = 80;
   found.push(['Design speed', p.speed + ' km/h', !!r]);
-  r = m(new RegExp('lanes? (?:width |of |wide )*' + num + ' ?m')) || m(new RegExp(num + ' ?m (?:wide )?lanes?'));
-  p.laneW = r ? +r[1] : p.track ? 3.0 : p.type === 'urban' ? (main || p.heavy ? 3.65 : 3.5) : 3.65;
-  found.push(['Lane width', p.laneW + ' m', !!r]);
-  r = m(new RegExp(num + ' ?m (?:wide )?(?:carriageway|road|track|pavement|asphalt)')) || m(new RegExp('(?:carriageway|road|track) (?:width )?(?:of )?' + num + ' ?m')) || m(new RegExp('width (?:of )?' + num + ' ?m'));
+  // lane width: "3.65 m lanes", "lanes 3.65", "lane width 3.5 m"
+  r = m(new RegExp('lanes? (?:width |of |wide |are |@ ?)*' + num + '(?:' + M + ')(?! ?(?:km|long))')) || m(new RegExp(num + ' ?(?:m|metres?|meters?) (?:wide )?lanes?')) || m(new RegExp('(\\d\\.\\d+) (?:wide )?lanes?'));
+  let laneRead = !!(r && +r[1] >= 2.5 && +r[1] <= 5); p.laneW = laneRead ? +r[1] : p.track ? 3.0 : p.type === 'urban' ? (main || p.heavy ? 3.65 : 3.5) : 3.65;
+  // carriageway / road width – never a length
+  const okW = v => v >= 2.5 && v <= 40;
+  const wRx = [new RegExp('(?:carriageway|pavement|asphalt|paved|road|track) width (?:of |is |= ?)?' + num + M), new RegExp('width (?:of |is |= ?)?(?:the )?(?:road |carriageway )?' + num + M + '(?! ?(?:km|long))'),
+    new RegExp(num + ' ?m (?:wide|width)'), new RegExp('wide ' + num + ' ?m'), new RegExp(num + ' ?m (?:carriageway|road|track|pavement|asphalt)(?! ?(?:long|length))'),
+    new RegExp('(?:carriageway|road|track) (?:of )?' + num + ' ?m(?! ?(?:long|length|lanes?|row))')];
+  r = null; for (const re of wRx) { const q = m(re); if (q && okW(+q[1]) && !new RegExp('(?:shoulder|footpath|sidewalk|median|parking|row|right of way|lane)s? (?:width |of )*' + q[1].replace('.', '\\.')).test(t)) { r = q; break; } }
   p.cw = r ? +r[1] : null;
-  if (p.cw && !p.dual) p.laneW = Math.round(p.cw / p.lanes * 100) / 100;
+  if (p.cw && p.dual && /total|overall|both/.test(t)) p.cw = p.cw / 2;
+  if (p.cw && !laneRead) p.laneW = Math.round(p.cw / (p.dual ? p.lanes / 2 : p.lanes) * 100) / 100;
   if (!p.cw) p.cw = Math.round((p.dual ? p.lanes / 2 : p.lanes) * p.laneW * 100) / 100;
-  found.push([p.dual ? 'Carriageway (each side)' : 'Carriageway', p.cw + ' m', !!r]);
-  r = m(new RegExp('median (?:width |of )*' + num + ' ?m')) || m(new RegExp(num + ' ?m (?:wide )?median'));
+  found.push(['Lane width', p.laneW + ' m', laneRead || !!r]);
+  if (p.laneW > 4.2 || p.laneW < 2.75) notes.push(`Lane width works out at ${p.laneW} m (${p.cw} m for ${p.dual ? p.lanes / 2 + ' lanes each way' : p.lanes + ' lanes'}). If the width you gave includes shoulders or is for more lanes, say so – e.g. "2 lanes of 3.65 m with 1.5 m shoulders".`);
+  found.push([p.dual ? 'Carriageway (each side)' : 'Carriageway', p.cw + ' m', !!r || laneRead]);
+  r = m(new RegExp('median (?:width |of |is )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?(?:central )?median'));
   p.median = p.dual ? (r ? +r[1] : p.type === 'urban' ? 2.0 : 4.0) : 0; if (p.dual) found.push(['Median', p.median + ' m', !!r]);
-  r = m(new RegExp('shoulders? (?:width |of )*' + num + ' ?m')) || m(new RegExp(num + ' ?m (?:wide )?(?:paved )?shoulders?'));
-  p.shoulder = p.type === 'urban' ? 0 : r ? +r[1] : p.track ? 0.5 : p.speed >= 80 ? 2.5 : 1.5; if (p.type !== 'urban') found.push(['Shoulders', p.shoulder + ' m', !!r]);
-  r = m(new RegExp('(?:foot ?paths?|sidewalks?|walkways?) (?:width |of )*' + num + ' ?m')) || m(new RegExp(num + ' ?m (?:wide )?(?:foot ?paths?|sidewalks?|walkways?)'));
+  const rIn = m(new RegExp('inner shoulders? (?:width |of )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?inner shoulders?'));
+  const rOut = m(new RegExp('outer(?: shoulders?)? (?:width |of )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?outer shoulders?'));
+  r = rOut || m(new RegExp('(?<!inner )shoulders? (?:width |of |are |is )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?(?:paved )?shoulders?'));
+  p.shoulder = p.type === 'urban' && !r ? 0 : r ? +r[1] : p.track ? 0.5 : p.speed >= 80 ? 2.5 : 1.5;
+  p.shIn = p.dual ? (rIn ? +rIn[1] : Math.min(1.0, p.shoulder)) : 0;
+  if (p.type !== 'urban' || r) found.push(['Shoulders', p.dual ? `outer ${p.shoulder} m · inner ${p.shIn} m` : p.shoulder + ' m', !!r || !!rIn]);
+  r = m(new RegExp('(?:foot ?paths?|sidewalks?|walkways?|pavements? for pedestrians) (?:width |of |are )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?(?:foot ?paths?|sidewalks?|walkways?)'));
   p.fp = /no (?:foot ?path|sidewalk)/.test(t) ? 0 : r ? +r[1] : p.type === 'urban' ? 2.0 : 0; if (p.type === 'urban' || r) found.push(['Footpaths', p.fp ? p.fp + ' m' : 'none', !!r]);
-  p.kerb = p.type === 'urban' && !/no kerb|no curb/.test(t) ? 0.15 : 0;
+  p.kerb = (p.type === 'urban' || /kerb|curb/.test(t)) && !/no kerb|no curb/.test(t) ? 0.15 : 0;
   p.parking = /parking/.test(t) && !/no parking/.test(t) ? 2.5 : 0; if (p.parking) found.push(['Parking lanes', '2.5 m each side', true]);
+  r = m(new RegExp(num + ' ?m (?:row|r\\.o\\.w|right of way|reserve|corridor)')) || m(new RegExp('(?:row|r\\.o\\.w\\.?|right of way|road reserve|corridor) (?:width |of |is )*' + num + M));
+  p.row = r ? +r[1] : null; if (p.row) found.push(['Right of way', p.row + ' m', true]);
   p.terrain = /mountain|hilly|steep/.test(t) ? 'mountainous' : /rolling|undulat|dunes?/.test(t) ? 'rolling' : 'flat'; found.push(['Terrain', p.terrain, /mountain|hilly|steep|rolling|undulat|dune|flat|level/.test(t)]);
-  p.soil = /rock|stone|gatch|hard/.test(t) ? 'rock' : /sand|dune|desert/.test(t) ? 'sand' : 'normal'; found.push(['Ground', p.soil === 'normal' ? 'not stated' : p.soil, p.soil !== 'normal']);
+  p.soil = /rock|stone|gatch|hard ground/.test(t) ? 'rock' : /sand|dune|desert/.test(t) ? 'sand' : /gravel/.test(t) ? 'gravel' : /sabkha/.test(t) ? 'sabkha' : 'normal'; found.push(['Ground', p.soil === 'normal' ? 'not stated' : p.soil, p.soil !== 'normal']);
   p.gmax = p.type === 'urban' ? 6 : { flat: p.speed >= 100 ? 3 : 4, rolling: 5, mountainous: 7 }[p.terrain];
   p.fillS = p.soil === 'sand' ? 4 : p.speed >= 80 ? 3 : 2; p.cutS = p.soil === 'rock' ? 0.5 : p.soil === 'sand' ? 3 : 1.5;
-  p.minFill = p.type === 'urban' ? 0.15 : p.soil === 'sand' ? 0.6 : 0.5;
+  p.minFill = p.type === 'urban' ? 0.15 : p.soil === 'sand' || p.soil === 'sabkha' ? 0.6 : 0.5;
   p.camber = p.track ? 4 : 2.5; p.shS = 4; p.fpS = 2;
   p.R = (SPEED[p.speed] || SPEED[[30, 40, 50, 60, 80, 100, 120].reduce((a, b) => Math.abs(b - p.speed) < Math.abs(a - p.speed) ? b : a)]).R;
-  r = m(new RegExp(num + ' ?(?:km(?! ?/ ?h)(?!ph)(?!h)|kilomet)')); const r2 = m(new RegExp(num + ' ?m(?:etres|eters)? long')) || m(new RegExp('length (?:of )?' + num + ' ?m'));
-  p.length = r ? +r[1] * 1000 : r2 ? +r2[1] : (RD.ali ? Math.round(RD.ali.L) : null); found.push(['Length', p.length ? fmt(p.length, 0) + ' m' : 'not stated', !!(r || r2)]);
+  // length: "12 km", "length 3 km", "500 m long", "from 1+500 to 3+200"
+  const cr = m(/(\d+)\+(\d{3}(?:\.\d+)?) ?(?:to|-|till|until) ?(\d+)\+(\d{3}(?:\.\d+)?)/);
+  r = m(new RegExp('(?:length|long) (?:of |is |= ?)?' + num + ' ?(km|kilomet\\w*|m|metres?|meters?)\\b')) || m(new RegExp(num + ' ?(km|kilomet\\w*)(?! ?/ ?h)(?!ph)(?!h)\\b')) || m(new RegExp(num + ' ?(m|metres?|meters?) (?:long|length|in length)'));
+  p.length = cr ? Math.abs((+cr[3] * 1000 + +cr[4]) - (+cr[1] * 1000 + +cr[2])) : r ? (/^k/.test(r[2]) ? +r[1] * 1000 : +r[1]) : (RD.ali ? Math.round(RD.ali.L) : null);
+  if (cr) p.ch0 = +cr[1] * 1000 + +cr[2];
+  found.push(['Length', p.length ? fmt(p.length, 0) + ' m' + (cr ? ` (${cr[1]}+${cr[2]} – ${cr[3]}+${cr[4]})` : '') : 'not stated', !!(r || cr)]);
   // features with chainages
   const chs = kind => { const out = [], re = new RegExp('(' + kind + ')[^.;]*?(\\d+)\\+(\\d{3}(?:\\.\\d+)?)', 'g'); let q; while ((q = re.exec(t))) out.push(+q[2] * 1000 + +q[3]); return out; };
   const cnt = kind => { const q = t.match(new RegExp(W + ' (?:\\w+ ){0,2}(?:' + kind + ')')); return q ? brNum(q[1]) : (new RegExp(kind).test(t) ? 1 : 0); };
@@ -4773,6 +4831,10 @@ function briefParse(raw) {
   if (p.heavy) found.push(['Traffic', 'heavy vehicles', true]);
   notes.push('Values not stated in the description are typical starting values – check them against the client’s road design standard before use.');
   if (p.speed >= 80 && p.fillS < 3) notes.push('At 80 km/h and above, side slopes of 1:3 or flatter (or guardrail) are usual for safety.');
+  const tw = p.dual ? p.median + 2 * (p.shIn + p.cw + p.shoulder) : p.cw + 2 * (p.type === 'urban' ? p.parking + p.kerb + p.fp : p.shoulder);
+  if (p.row && tw > p.row) notes.push(`The road as described is about ${fmt(tw, 1)} m wide, more than the ${p.row} m right of way – narrow the lanes / footpaths or check the reserve.`);
+  else if (p.row) notes.push(`Paved and walking width ≈ ${fmt(tw, 1)} m inside a ${p.row} m right of way – ${fmt((p.row - tw) / 2, 1)} m each side for verges, slopes and utilities.`);
+  if (p.soil === 'sabkha') notes.push('On sabkha, raise the road well above the ground and the water table, and allow for removal / replacement and a capping layer.');
   if (p.soil === 'sand') notes.push('In sand, keep the road at least 0.5–0.6 m above ground and flatten slopes to limit sand drift.');
   p.found = found; p.notes = notes; return p;
 }
@@ -4780,7 +4842,7 @@ function briefParse(raw) {
 function briefGeom(p) {
   const segs = [], dims = [], lab = [], h = p.type === 'urban' ? 0 : 1.0; let x = 0, y = 0;
   const add = (w, dy, kind, name) => { const s = { x0: x, y0: y, x1: x + w, y1: y + dy, kind, name }; segs.push(s); if (name) dims.push([x, x + w, name, w]); x += w; y += dy; return s; };
-  if (p.dual) { add(p.median / 2, 0, 'median', 'Median'); y = 0; }
+  if (p.dual) { add(p.median / 2, 0, 'median', 'Median'); y = 0; if (p.shIn) add(p.shIn, -p.shIn * p.camber / 100, 'shoulder', 'Inner sh.'); }
   const half = p.dual ? p.cw : p.cw / 2, nl = p.dual ? p.lanes / 2 : p.lanes / 2;
   for (let i = 0; i < Math.max(1, Math.round(nl)); i++) add(half / Math.max(1, Math.round(nl)), -half / Math.max(1, Math.round(nl)) * p.camber / 100, 'lane', p.track ? 'Track' : 'Lane');
   if (p.type === 'urban') {
@@ -4823,7 +4885,7 @@ function briefSVG(p, wpx = 900) {
   // CL
   o += `<line x1="${X(0)}" y1="22" x2="${X(0)}" y2="${Y(gy) + 20}" stroke="#d32f2f" stroke-dasharray="8 4 2 4"/><text x="${X(0) + 4}" y="20" fill="#d32f2f" font-weight="bold">CL</text>`;
   // dimensions chain
-  const dimY = 48; g.dims.flatMap(d => [d, [-d[1], -d[0], d[2], d[3]]]).forEach(d => { const a = X(d[0]), b = X(d[1]); o += `<line x1="${a}" y1="${dimY}" x2="${b}" y2="${dimY}" stroke="#0F2A3F"/><line x1="${a}" y1="${dimY - 5}" x2="${a}" y2="${dimY + 5}" stroke="#0F2A3F"/><line x1="${b}" y1="${dimY - 5}" x2="${b}" y2="${dimY + 5}" stroke="#0F2A3F"/>`; if (Math.abs(b - a) > 26) o += `<text x="${(a + b) / 2}" y="${dimY - 6}" text-anchor="middle" fill="#0F2A3F" font-size="11">${d[3]}</text><text x="${(a + b) / 2}" y="${dimY + 15}" text-anchor="middle" fill="#55636e" font-size="10">${d[2]}</text>`; });
+  const dimY = 48; g.dims.flatMap(d => [d, [-d[1], -d[0], d[2], d[3]]]).forEach(d => { const a = X(d[0]), b = X(d[1]); o += `<line x1="${a}" y1="${dimY}" x2="${b}" y2="${dimY}" stroke="#0F2A3F"/><line x1="${a}" y1="${dimY - 5}" x2="${a}" y2="${dimY + 5}" stroke="#0F2A3F"/><line x1="${b}" y1="${dimY - 5}" x2="${b}" y2="${dimY + 5}" stroke="#0F2A3F"/>`; if (Math.abs(b - a) > 12) o += `<text x="${(a + b) / 2}" y="${dimY - 6}" text-anchor="middle" fill="#0F2A3F" font-size="${Math.abs(b - a) > 26 ? 11 : 9}">${d[3]}</text>`; if (Math.abs(b - a) > 26) o += `<text x="${(a + b) / 2}" y="${dimY + 15}" text-anchor="middle" fill="#55636e" font-size="10">${d[2]}</text>`; });
   // labels
   const lane0 = g.segs.find(s => s.kind === 'lane');
   if (lane0) o += `<text x="${X((lane0.x0 + lane0.x1) / 2)}" y="${Y(lane0.y0) - 12}" text-anchor="middle" font-size="11" fill="#333">← ${p.camber}%</text>`;
@@ -5616,10 +5678,281 @@ $('baGo').onclick = baRoute; $('baUseRoute').onclick = baUseRoute;
 $('baFromCL').onclick = () => { if (!RD.ll) return status('No centreline yet.', 'warn'); BA.S = toU(...RD.ll[0]); BA.E = toU(...RD.ll[RD.ll.length - 1]); baShowSE(); drawAll(); };
 baInfo();
 
+// ================= SOIL INVESTIGATION (boreholes / test pits along the road) =================
+const SOIL_TYPES = [
+  { k: 'Fill', c: '#a7a7a7', rx: /fill|made\s*ground|ردم/i },
+  { k: 'Topsoil', c: '#6d4c41', rx: /top\s*soil|organic|تربة\s*سطحية/i },
+  { k: 'Sabkha', c: '#9fb3bf', rx: /sabkha|sabkhah|سبخ/i },
+  { k: 'Caprock', c: '#b08968', rx: /cap\s*rock|calcarenite|cemented|كاب/i },
+  { k: 'Rock', c: '#6f7f8a', rx: /rock|limestone|sandstone|mudstone|siltstone|gypsum|صخر/i },
+  { k: 'Gravel', c: '#c9b9a6', rx: /gravel|cobble|حصى|حصو/i },
+  { k: 'Clay', c: '#9c6b4e', rx: /clay|طين/i },
+  { k: 'Silty sand', c: '#d9bf8c', rx: /silt|طمي/i },
+  { k: 'Sand', c: '#f2d37b', rx: /sand|رمل/i },
+  { k: 'Other', c: '#dcdcdc', rx: /^$/ }];
+const SOIL = { bh: [], view: 'join', show: true, clear: 1.0, file: '' };
+const soilT = k => SOIL_TYPES.find(t => t.k === k) || SOIL_TYPES[SOIL_TYPES.length - 1];
+const soilClass = (soil, desc) => { const s = String(soil || '').trim(); const ex = SOIL_TYPES.find(t => t.k.toLowerCase() === s.toLowerCase()); if (ex) return ex.k; const txt = s + ' ' + String(desc || ''); const hit = SOIL_TYPES.find(t => t.k !== 'Other' && t.rx.test(txt)); return hit ? hit.k : 'Other'; };
+const soilSave = () => { try { localStorage.setItem('xsec_soil', JSON.stringify({ bh: SOIL.bh, view: SOIL.view, show: SOIL.show, clear: SOIL.clear, file: SOIL.file })); } catch (e) { } };
+try { Object.assign(SOIL, JSON.parse(localStorage.getItem('xsec_soil') || '{}')); } catch (e) { }
+
+// ---------- import ----------
+function soilOff(v) { if (v == null) return NaN; const s = String(v).trim(); if (!s) return NaN; const n = bnum(s.replace(/[a-zA-Z؀-ۿ\s]/g, '')); if (!isFinite(n)) return /^(c\.?l|cl|محور)$/i.test(s) ? 0 : NaN; return /^l|l$|left|يسار/i.test(s) ? -Math.abs(n) : /^r|r$|right|يمين/i.test(s) ? Math.abs(n) : n; }
+function soilCols(rows) {
+  const tests = [['water', /water|g\.?w\.?l|\bwt\b|مياه|ماء/i], ['rock', /rock\s*(depth|level|head)|depth\s*to\s*rock|^rock$|صخر/i], ['from', /from|^top\s*depth|depth\s*top|^من$/i], ['to', /^to\b|\bto\s*\(|depth\s*to|bottom|base|^الى$|^إلى$/i],
+    ['bh', /^(bh|tp|borehole|bore\s*hole|test\s*pit|pit|hole|log|id|no\.?|name|رقم|جسة|حفرة)/i], ['ch', /chain|station|^ch\.?\b|^sta|^km|المسافة|الكيلو/i], ['off', /offset|^off|إزاحة|ازاحة/i],
+    ['E', /east|^e$|^x$|^e\s*\(|شرق/i], ['N', /north|^n$|^y$|^n\s*\(|شمال/i], ['top', /top\s*(level|rl|elev)|ground\s*level|^level|^rl|elev|g\.?l|منسوب/i],
+    ['soil', /soil|type|class|stratum|strata|layer|uscs|نوع|التربة/i], ['desc', /desc|remark|note|وصف|ملاحظ/i], ['kind', /^kind$|^bh\/tp$/i]];
+  let best = null;
+  for (let hr = 0; hr < Math.min(15, rows.length); hr++) {
+    const m = {}; (rows[hr] || []).forEach((cell, i) => { const s = String(cell || '').trim(); if (!s) return; const t = tests.find(([k, rx]) => m[k] == null && rx.test(s)); if (t) m[t[0]] = i; });
+    const score = ['from', 'to'].filter(k => m[k] != null).length * 3 + ['bh', 'ch', 'E', 'top', 'soil'].filter(k => m[k] != null).length;
+    if (m.from != null && m.to != null && (!best || score > best.score)) best = { hr, m, score };
+  }
+  return best;
+}
+function soilParse(rows) {
+  const g = soilCols(rows); if (!g) throw new Error('no "From" and "To" depth columns found – download the template to see the layout');
+  const m = g.m, val = (r, k) => m[k] != null ? r[m[k]] : '', out = new Map(); let cur = null, n = 0;
+  for (let i = g.hr + 1; i < rows.length; i++) {
+    const r = rows[i] || [], id = String(val(r, 'bh') || '').trim();
+    if (id) { if (!out.has(id)) out.set(id, { id, kind: /^tp|pit/i.test(id) || /pit|tp/i.test(val(r, 'kind')) ? 'TP' : 'BH', ch: NaN, off: NaN, E: NaN, N: NaN, top: NaN, water: NaN, rock: NaN, layers: [] }); cur = out.get(id); }
+    if (!cur) continue;
+    const set = (k, v) => { if (!isFinite(cur[k]) && isFinite(v)) cur[k] = v; };
+    set('ch', bnum(val(r, 'ch'))); set('off', soilOff(val(r, 'off'))); set('E', bnum(val(r, 'E'))); set('N', bnum(val(r, 'N'))); set('top', bnum(val(r, 'top'))); set('water', bnum(val(r, 'water'))); set('rock', bnum(val(r, 'rock')));
+    const a = bnum(val(r, 'from')), b = bnum(val(r, 'to'));
+    if (isFinite(a) && isFinite(b) && b > a) { cur.layers.push({ from: a, to: b, soil: soilClass(val(r, 'soil'), val(r, 'desc')), desc: String(val(r, 'desc') || val(r, 'soil') || '').trim() }); n++; }
+  }
+  const bh = [...out.values()].filter(b => b.layers.length);
+  bh.forEach(b => { b.layers.sort((x, y) => x.from - y.from); if (!isFinite(b.off)) b.off = isFinite(b.ch) ? 0 : NaN; });
+  if (!bh.length) throw new Error('no layers with From / To depths were found');
+  return { bh, n };
+}
+async function soilImport(f) {
+  try {
+    const rows = /\.xlsx$/i.test(f.name) ? (await readXLSX(await f.arrayBuffer())).sort((a, b) => b.rows.length - a.rows.length).find(s => soilCols(s.rows)).rows : readCSVtext(await f.text());
+    const { bh, n } = soilParse(rows);
+    SOIL.bh = bh; SOIL.file = f.name; soilLocate(); soilSave(); soilRender();
+    const miss = bh.filter(b => !isFinite(b.ch)).length, noTop = bh.filter(b => !isFinite(b.top)).length;
+    status(`Soil data imported: ${bh.length} borehole/test pit logs, ${n} layers.` + (miss ? ` ${miss} have only E/N – run the road study to place them on the chainage.` : '') + (noTop ? ` ⚠ ${noTop} have no top level.` : ''), miss || noTop ? 'warn' : 'ok');
+  } catch (e) { status('Soil import failed: ' + (e && e.message || e), 'err'); }
+}
+// E/N (project CRS) → chainage / offset on the current alignment
+function soilLocate() {
+  const ali = RD.ali; if (!ali) return;
+  SOIL.bh.forEach(b => {
+    if (!isFinite(b.E) || !isFinite(b.N)) return;
+    if (isFinite(b.ch) && !b.fromEN) return;
+    let ll; try { ll = fromProj(b.E, b.N); } catch (e) { return; } const [x, y] = toU(ll[0], ll[1]);
+    let best = { d: Infinity, ch: 0 }; const st = Math.max(ali.L / 4000, 0.25);
+    for (let ch = 0; ch <= ali.L + 1e-9; ch += st) { const q = G.ptAt(ali, Math.min(ch, ali.L)), d = Math.hypot(x - q.E, y - q.N); if (d < best.d) best = { d, ch: Math.min(ch, ali.L) }; }
+    const q = G.ptAt(ali, best.ch); b.ch = +best.ch.toFixed(2); b.off = +((x - q.E) * q.uy - (y - q.N) * q.ux).toFixed(2); b.fromEN = true;
+  });
+}
+const soilPlaced = () => SOIL.bh.filter(b => isFinite(b.ch) && isFinite(b.top)).sort((a, b) => a.ch - b.ch);
+const soilRockD = b => isFinite(b.rock) ? b.rock : ((b.layers.find(l => l.soil === 'Rock' || l.soil === 'Caprock') || {}).from ?? NaN);
+const soilBot = b => b.layers.length ? b.layers[b.layers.length - 1].to : 0;
+function soilLineAt(get) { const P = soilPlaced().map(b => ({ ch: b.ch, z: get(b) })).filter(p => isFinite(p.z)); return ch => { if (P.length < 1 || ch < P[0].ch - 1e-9 || ch > P[P.length - 1].ch + 1e-9) return NaN; if (P.length === 1) return P[0].z; for (let i = 0; i < P.length - 1; i++) if (ch <= P[i + 1].ch + 1e-9) { const t = (ch - P[i].ch) / ((P[i + 1].ch - P[i].ch) || 1e-9); return P[i].z + t * (P[i + 1].z - P[i].z); } return NaN; }; }
+// layer matching between two neighbouring logs (keeps order: longest common sequence of soil types)
+function soilMatch(A, B) {
+  const a = A.layers, b = B.layers, T = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) T[i][j] = a[i].soil === b[j].soil ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+  const pairs = []; let i = 0, j = 0; while (i < a.length && j < b.length) { if (a[i].soil === b[j].soil) { pairs.push([i, j]); i++; j++; } else if (T[i + 1][j] >= T[i][j + 1]) i++; else j++; }
+  return pairs;
+}
+// polygons in (ch, level) – used by the screen, the PDF and the DXF
+function soilGeom(colW) {
+  const P = soilPlaced(), polys = [], cols = [];
+  P.forEach(b => b.layers.forEach(l => cols.push({ b, l, pts: [[b.ch - colW / 2, b.top - l.from], [b.ch + colW / 2, b.top - l.from], [b.ch + colW / 2, b.top - l.to], [b.ch - colW / 2, b.top - l.to]] })));
+  if (SOIL.view === 'join') for (let k = 0; k < P.length - 1; k++) {
+    const A = P[k], B = P[k + 1], pr = soilMatch(A, B), mA = new Set(pr.map(p => p[0])), mB = new Set(pr.map(p => p[1])), mid = (A.ch + B.ch) / 2;
+    pr.forEach(([i, j]) => { const la = A.layers[i], lb = B.layers[j]; polys.push({ soil: la.soil, pts: [[A.ch, A.top - la.from], [B.ch, B.top - lb.from], [B.ch, B.top - lb.to], [A.ch, A.top - la.to]] }); });
+    A.layers.forEach((l, i) => { if (!mA.has(i)) polys.push({ soil: l.soil, pts: [[A.ch, A.top - l.from], [mid, A.top - (l.from + l.to) / 2], [A.ch, A.top - l.to]] }); });
+    B.layers.forEach((l, j) => { if (!mB.has(j)) polys.push({ soil: l.soil, pts: [[B.ch, B.top - l.from], [mid, B.top - (l.from + l.to) / 2], [B.ch, B.top - l.to]] }); });
+  }
+  const water = P.filter(b => isFinite(b.water)).map(b => [b.ch, b.top - b.water]), rock = P.filter(b => isFinite(soilRockD(b))).map(b => [b.ch, b.top - soilRockD(b)]);
+  return { P, polys, cols, water, rock };
+}
+function soilZs() { return SOIL.show ? soilPlaced().flatMap(b => [b.top, b.top - soilBot(b)]) : []; }
+
+// ---------- checks ----------
+function soilChecks() {
+  const out = [], P = soilPlaced(); if (!P.length) return out;
+  const W = RD.crit ? RD.crit.halfW : 30;
+  SOIL.bh.filter(b => !isFinite(b.ch)).forEach(b => out.push({ k: 'warn', t: `${b.id}: no chainage – give chainage/offset or E/N and run the road study.` }));
+  SOIL.bh.filter(b => isFinite(b.ch) && !isFinite(b.top)).forEach(b => out.push({ k: 'warn', t: `${b.id}: no top level – it is not drawn on the profile.` }));
+  P.forEach(b => { if (Math.abs(b.off) > W) out.push({ k: 'info', t: `${b.id} is ${fmt(Math.abs(b.off), 1)} m ${b.off < 0 ? 'left' : 'right'} of the centreline (outside the corridor).` }); if (RD.ali && (b.ch < -1 || b.ch > RD.ali.L + 1)) out.push({ k: 'warn', t: `${b.id} is beyond the road ends (chainage ${fmtCh(b.ch)}).` }); });
+  if (!RD.res || !RD.pvis || RD.pvis.length < 2) { out.push({ k: 'info', t: 'Run the road study to check the design levels against rock and groundwater.' }); return out; }
+  const rockAt = soilLineAt(b => b.top - soilRockD(b)), watAt = soilLineAt(b => b.top - b.water), L = RD.ali.L;
+  const ranges = (test) => { const r = []; let s = null, mx = 0; for (let ch = 0; ch <= L + 1e-9; ch += Math.max(L / 2000, 0.5)) { const v = test(ch); if (v != null) { if (s == null) { s = ch; mx = v; } else mx = Math.max(mx, v); } else if (s != null) { r.push([s, ch, mx]); s = null; } } if (s != null) r.push([s, L, mx]); return r; };
+  const rr = ranges(ch => { const z = rockAt(ch), d = dz(ch); return isFinite(z) && d < z ? z - d : null; });
+  rr.forEach(([a, b, m]) => out.push({ k: 'err', t: `Design below rock: ${fmtCh0(a)} – ${fmtCh0(b)} (${fmt(b - a, 0)} m), up to ${fmt(m, 2)} m into rock – rock excavation.` }));
+  const ww = ranges(ch => { const z = watAt(ch), d = dz(ch); return isFinite(z) && d - z < SOIL.clear ? SOIL.clear - (d - z) : null; });
+  ww.forEach(([a, b, m]) => out.push({ k: 'err', t: `Design within ${fmt(SOIL.clear, 1)} m of groundwater: ${fmtCh0(a)} – ${fmtCh0(b)} (${fmt(b - a, 0)} m) – raise the grade or allow for drainage / capping.` }));
+  const sab = P.filter(b => b.layers.some(l => l.soil === 'Sabkha' && l.from < 1.5)); if (sab.length) out.push({ k: 'warn', t: `Sabkha near the surface at ${sab.map(b => b.id).join(', ')} – check for removal / replacement and capping.` });
+  const gaps = []; for (let i = 0; i < P.length - 1; i++) if (P[i + 1].ch - P[i].ch > 500) gaps.push(`${fmtCh0(P[i].ch)}–${fmtCh0(P[i + 1].ch)}`); if (gaps.length) out.push({ k: 'info', t: `Boreholes more than 500 m apart: ${gaps.join(', ')} – interpolated layers there are less reliable.` });
+  if (!rr.length && !ww.length && P.some(b => isFinite(soilRockD(b)) || isFinite(b.water))) out.push({ k: 'ok', t: 'Design level is above rock and clear of groundwater at all logged positions.' });
+  return out;
+}
+
+// ---------- drawing on the long section (called from drawProfCanvas) ----------
+function soilDrawProf(ctx, X, Y, m, w, h) {
+  if (!SOIL.show || !soilPlaced().length) return;
+  const g = soilGeom(0), cw = 9;
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, w - m.l - m.r, h - m.t - m.b); ctx.clip();
+  g.polys.forEach(p => { ctx.beginPath(); p.pts.forEach(([c, z], i) => i ? ctx.lineTo(X(c), Y(z)) : ctx.moveTo(X(c), Y(z))); ctx.closePath(); ctx.fillStyle = soilT(p.soil).c + '8c'; ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(60,45,30,.45)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.setLineDash([]); });
+  const line = (pts, col, lab) => { if (pts.length < 1) return; ctx.setLineDash([7, 4]); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(([c, z], i) => i ? ctx.lineTo(X(c), Y(z)) : ctx.moveTo(X(c), Y(z))); ctx.stroke(); ctx.setLineDash([]); };
+  line(g.rock, '#4e342e'); line(g.water, '#0277bd');
+  g.cols.forEach(({ pts, l }) => { const x = X(pts[0][0] + 0) , y1 = Y(pts[0][1]), y2 = Y(pts[2][1]); ctx.fillStyle = soilT(l.soil).c; ctx.fillRect(x - cw / 2, y1, cw, y2 - y1); ctx.strokeStyle = '#3e2f22'; ctx.lineWidth = 0.7; ctx.strokeRect(x - cw / 2, y1, cw, y2 - y1); });
+  g.water.forEach(([c, z]) => { const x = X(c) + cw / 2 + 2, y = Y(z); ctx.fillStyle = '#0277bd'; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 8, y - 6); ctx.lineTo(x + 4, y); ctx.closePath(); ctx.fill(); });
+  ctx.restore();
+  ctx.font = 'bold 10px Inter,Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  g.P.forEach(b => { const x = X(b.ch), y = Y(b.top) - 3; ctx.fillStyle = 'rgba(255,255,255,.85)'; const tw = ctx.measureText(b.id).width; ctx.fillRect(x - tw / 2 - 2, y - 12, tw + 4, 12); ctx.fillStyle = '#3e2f22'; ctx.fillText(b.id, x, y); });
+  const used = [...new Set(SOIL.bh.flatMap(b => b.layers.map(l => l.soil)))]; let lx = w - m.r - 6; ctx.font = '10px Inter,Arial'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  const ly = h - m.b - 10, items = used.map(k => [k, soilT(k).c]).concat(g.rock.length ? [['Rock line', null, '#4e342e']] : [], g.water.length ? [['Water table', null, '#0277bd']] : []);
+  items.reverse().forEach(([k, c, lc]) => { const tw = ctx.measureText(k).width; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(lx - tw - 18, ly - 7, tw + 18, 14); ctx.fillStyle = '#3e2f22'; ctx.fillText(k, lx, ly); if (c) { ctx.fillStyle = c; ctx.fillRect(lx - tw - 15, ly - 5, 10, 10); ctx.strokeStyle = '#3e2f22'; ctx.strokeRect(lx - tw - 15, ly - 5, 10, 10); } else { ctx.strokeStyle = lc; ctx.setLineDash([4, 2]); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(lx - tw - 16, ly); ctx.lineTo(lx - tw - 4, ly); ctx.stroke(); ctx.setLineDash([]); } lx -= tw + 24; });
+}
+// ---------- map markers ----------
+function soilMap() {
+  if (!RD.ali) return;
+  soilPlaced().concat(SOIL.bh.filter(b => !isFinite(b.top) && isFinite(b.ch))).forEach(b => {
+    if (b.ch < 0 || b.ch > RD.ali.L) return;
+    const q = G.ptAt(RD.ali, b.ch), ll = toLL(q.E + q.uy * b.off, q.N - q.ux * b.off);
+    L.circleMarker(ll, { radius: 6, color: '#3e2f22', weight: 2, fillColor: b.kind === 'TP' ? '#f2d37b' : '#b08968', fillOpacity: 1 }).bindTooltip(`${b.id} · ${fmtCh(b.ch)} · ${b.layers.length} layers${isFinite(b.water) ? ' · water ' + fmt(b.water, 2) + ' m' : ''}`).addTo(LG.road);
+  });
+}
+
+// ---------- panel ----------
+function soilRender(redraw = true) {
+  const el = $('slBox'); if (!el) return; soilLocate();
+  $('slView').value = SOIL.view; $('slShow').checked = SOIL.show; $('slClear').value = SOIL.clear;
+  const has = SOIL.bh.length > 0; ['slXLSX', 'slDXF', 'slPDF', 'slClearData'].forEach(id => $(id).disabled = !has);
+  if (!has) { el.innerHTML = '<div class="hint">No soil data yet. Import an Excel / CSV with one row per layer – download the template to see the columns.</div>'; if (redraw && S.mode === 'road') drawRoadCanvases(); return; }
+  const P = SOIL.bh.slice().sort((a, b) => (isFinite(a.ch) ? a.ch : 1e12) - (isFinite(b.ch) ? b.ch : 1e12));
+  const tb = `<div class="tblwrap" style="max-height:240px"><table class="cftbl sltbl"><tr><th>Log</th><th>Chainage</th><th>Offset</th><th>Top</th><th>Water</th><th>Rock</th></tr>${P.map(b => `<tr><td><b>${esc(b.id)}</b><span class="slbar" title="${esc(b.layers.map(l => `${l.soil} ${l.from.toFixed(2)}–${l.to.toFixed(2)} m`).join(' · '))}">${b.layers.map(l => `<i style="background:${soilT(l.soil).c};flex:${Math.max(l.to - l.from, 0.05)}"></i>`).join('')}</span></td><td>${isFinite(b.ch) ? fmtCh(b.ch) : '–'}</td><td>${isFinite(b.off) ? (b.off < 0 ? 'L ' : b.off > 0 ? 'R ' : 'CL ') + Math.abs(b.off).toFixed(1) : '–'}</td><td>${isFinite(b.top) ? b.top.toFixed(3) : '–'}</td><td>${isFinite(b.water) ? b.water.toFixed(2) : '–'}</td><td>${isFinite(soilRockD(b)) ? soilRockD(b).toFixed(2) : '–'}</td></tr>`).join('')}</table></div><div class="hint">Water and rock = depth below top level (m). Bar = layers from top to bottom (${SOIL.bh.reduce((s, b) => s + b.layers.length, 0)} layers).</div>`;
+  const ck = soilChecks().map(c => `<li class="${c.k}">${esc(c.t)}</li>`).join('');
+  el.innerHTML = `<div class="hint" style="margin-top:0">${esc(SOIL.file || 'Soil data')} · ${SOIL.bh.length} logs</div>${tb}${ck ? `<ul class="slck">${ck}</ul>` : ''}`;
+  if (redraw && S.mode === 'road') { drawRoadCanvases(); if (typeof drawAll === 'function') drawAll(); }
+}
+
+// ---------- template ----------
+async function soilTemplate() {
+  const H = t => ({ v: t, s: 1 }), rows = [[{ v: 'X-SEC PRO – SOIL INVESTIGATION LOGS (one row per layer)', s: 7 }],
+    ['Give either Chainage + Offset (L negative or "L 5") or Easting + Northing. Depths are metres below the top level. Soil: Fill, Topsoil, Sand, Silty sand, Clay, Gravel, Sabkha, Caprock, Rock (or a description – the type is detected).'],
+    [H('BH / TP'), H('Chainage'), H('Offset'), H('Easting'), H('Northing'), H('Top level'), H('From (m)'), H('To (m)'), H('Soil'), H('Description'), H('Water depth (m)'), H('Rock depth (m)')],
+    ['BH-01', '0+050', 0, '', '', 12.45, 0, 0.3, 'Topsoil', 'Brown silty sand with roots', 2.1, ''], ['', '', '', '', '', '', 0.3, 1.8, 'Sand', 'Medium dense fine SAND', '', ''], ['', '', '', '', '', '', 1.8, 3.5, 'Caprock', 'Weak cemented calcarenite', '', ''],
+    ['TP-02', '0+400', 'R 4', '', '', 11.9, 0, 1.2, 'Sabkha', 'Loose saline silty sand', 0.9, ''], ['', '', '', '', '', '', 1.2, 2.5, 'Silty sand', 'Medium dense', '', ''],
+    ['BH-03', '0+800', -3, '', '', 13.2, 0, 0.5, 'Fill', 'Made ground', '', 2.4], ['', '', '', '', '', '', 0.5, 2.4, 'Sand', 'Dense SAND', '', ''], ['', '', '', '', '', '', 2.4, 5, 'Rock', 'Limestone, moderately weathered', '', '']];
+  download(await XL.build([{ name: 'Soil logs', rows, cols: [10, 10, 8, 12, 12, 10, 9, 9, 12, 32, 13, 13], freeze: 3, hdrRow: 3, merges: ['A1:L1', 'A2:L2'] }]), 'soil_logs_template.xlsx');
+  status('Template downloaded – fill one row per layer and import it back.', 'ok');
+}
+
+// ---------- Excel ----------
+async function soilXLSX() {
+  const H = t => ({ v: t, s: 1 }), N = (v, s = 2) => isFinite(v) ? { v: +v, s } : '', F = (f, v, s = 2) => ({ f, v: isFinite(v) ? v : '', s });
+  const P = SOIL.bh.slice().sort((a, b) => (isFinite(a.ch) ? a.ch : 1e12) - (isFinite(b.ch) ? b.ch : 1e12)), des = ch => RD.res && isFinite(ch) ? dz(ch) : NaN;
+  const r1 = [[{ v: `SOIL INVESTIGATION – ${RD.name || 'road'}`, s: 7 }], [H('Log'), H('Type'), H('Chainage (m)'), H('Offset (m)'), H('Easting'), H('Northing'), H('Top level'), H('Total depth'), H('Water depth'), H('Water level'), H('Rock depth'), H('Rock level'), H('Design level'), H('Design − rock'), H('Design − water')]];
+  P.forEach((b, i) => { const r = i + 3, rk = soilRockD(b), d = des(b.ch);
+    r1.push([b.id, b.kind, N(b.ch), N(b.off), N(b.E, 3), N(b.N, 3), N(b.top), N(soilBot(b)), N(b.water), F(`IF(OR(G${r}="",I${r}=""),"",G${r}-I${r})`, b.top - b.water), N(rk), F(`IF(OR(G${r}="",K${r}=""),"",G${r}-K${r})`, b.top - rk), N(d), F(`IF(OR(M${r}="",L${r}=""),"",M${r}-L${r})`, d - (b.top - rk)), F(`IF(OR(M${r}="",J${r}=""),"",M${r}-J${r})`, d - (b.top - b.water))]); });
+  const r2 = [[{ v: 'LAYERS', s: 7 }], [H('Log'), H('Chainage (m)'), H('Top level'), H('From (m)'), H('To (m)'), H('Thickness'), H('Level from'), H('Level to'), H('Soil'), H('Description')]];
+  P.forEach(b => b.layers.forEach(l => { const r = r2.length + 1; r2.push([b.id, N(b.ch), N(b.top), N(l.from), N(l.to), F(`E${r}-D${r}`, l.to - l.from), F(`IF(C${r}="","",C${r}-D${r})`, b.top - l.from), F(`IF(C${r}="","",C${r}-E${r})`, b.top - l.to), l.soil, l.desc]); }));
+  const r3 = [[{ v: 'SUMMARY BY SOIL TYPE', s: 7 }], [H('Soil'), H('Layers'), H('Total thickness (m)'), H('Average thickness (m)')]], LR = r2.length;
+  [...new Set(P.flatMap(b => b.layers.map(l => l.soil)))].forEach(k => { const r = r3.length + 1, ls = P.flatMap(b => b.layers.filter(l => l.soil === k)), t = ls.reduce((s, l) => s + l.to - l.from, 0);
+    r3.push([k, F(`COUNTIF(Layers!I$3:I$${LR},A${r})`, ls.length, 8), F(`SUMIF(Layers!I$3:I$${LR},A${r},Layers!F$3:F$${LR})`, t), F(`IFERROR(C${r}/B${r},"")`, t / ls.length)]); });
+  r3.push([]); r3.push([{ v: 'ENGINEERING CHECKS', s: 6 }]); soilChecks().forEach(c => r3.push([c.k === 'err' ? '⚠' : c.k === 'ok' ? '✓' : '•', c.t]));
+  download(await XL.build([{ name: 'Boreholes', rows: r1, cols: [10, 7, 11, 9, 12, 12, 10, 10, 10, 10, 10, 10, 11, 12, 12], freeze: 2, hdrRow: 2 }, { name: 'Layers', rows: r2, cols: [10, 11, 10, 9, 9, 10, 10, 10, 12, 36], freeze: 2, hdrRow: 2 }, { name: 'Summary', rows: r3, cols: [14, 70, 18, 20], hdrRow: 2 }]), `${roadBase()}_soil_logs.xlsx`);
+  status('Soil Excel downloaded – boreholes, layers (levels as formulas), summary and checks.', 'ok');
+}
+
+// ---------- DXF (soil long section) ----------
+function soilDXF() {
+  const ex = 10, g = soilGeom(2), used = [...new Set(SOIL.bh.flatMap(b => b.layers.map(l => l.soil)))];
+  const aci = { Fill: 8, Topsoil: 34, Sabkha: 151, Caprock: 32, Rock: 250, Gravel: 42, Clay: 24, 'Silty sand': 41, Sand: 50, Other: 9 };
+  const d = dxfWriter([['SOIL_GRID', 9], ['SOIL_TEXT', 7], ['SOIL_GROUND', 32], ['SOIL_DESIGN', 5], ['SOIL_WATER', 4], ['SOIL_ROCK', 14], ['SOIL_BH', 7]].concat(used.map(k => ['SOIL_' + k.replace(/\s+/g, '_').toUpperCase(), aci[k] || 9])));
+  const zs = g.P.flatMap(b => [b.top, b.top - soilBot(b)]).concat(RD.gp ? RD.gp.filter(p => p.z === p.z).map(p => p.z) : []).concat(RD.res ? RD.st.map(s => s.zd) : []);
+  const datum = Math.floor(Math.min(...zs)) - 2, top = Math.ceil(Math.max(...zs)) + 2, Y = z => (z - datum) * ex, L = RD.ali ? RD.ali.L : Math.max(...g.P.map(b => b.ch)) + 20;
+  const zst = G.niceStep((top - datum) / 6), xst = G.niceStep(L / 12);
+  for (let z = Math.ceil(datum / zst) * zst; z <= top; z += zst) { d.line('SOIL_GRID', [0, Y(z)], [L, Y(z)]); d.text('SOIL_TEXT', -3, Y(z), 2.5, z.toFixed(2), 0, 2); }
+  for (let ch = 0; ch <= L + 1e-6; ch += xst) { d.line('SOIL_GRID', [ch, 0], [ch, Y(top)]); d.text('SOIL_TEXT', ch, -5, 2.5, fmtCh0(ch), 0, 1); }
+  d.text('SOIL_TEXT', 0, Y(top) + 8, 5, `SOIL LONG SECTION – ${RD.name || 'road'}   H 1:1   V exag ${ex}x   Datum ${datum.toFixed(2)}`);
+  if (RD.gp) d.pline('SOIL_GROUND', RD.gp.filter(p => p.z === p.z).map(p => [p.ch, Y(p.z)]));
+  if (RD.res) { const des = []; for (let i = 0; i <= 1000; i++) { const ch = L * i / 1000; des.push([ch, Y(dz(ch))]); } d.pline('SOIL_DESIGN', des); }
+  const lay = k => 'SOIL_' + k.replace(/\s+/g, '_').toUpperCase();
+  g.polys.forEach(p => d.pline(lay(p.soil), p.pts.map(([c, z]) => [c, Y(z)]), true));
+  g.cols.forEach(({ pts, l, b }) => { d.pline(lay(l.soil), pts.map(([c, z]) => [c, Y(z)]), true); d.text('SOIL_TEXT', b.ch + 1.6, Y(b.top - (l.from + l.to) / 2) - 1, 1.6, `${l.soil} ${l.from.toFixed(2)}-${l.to.toFixed(2)}`); });
+  if (g.rock.length > 1) d.pline('SOIL_ROCK', g.rock.map(([c, z]) => [c, Y(z)]));
+  if (g.water.length > 1) d.pline('SOIL_WATER', g.water.map(([c, z]) => [c, Y(z)]));
+  g.water.forEach(([c, z]) => { d.pline('SOIL_WATER', [[c + 1.5, Y(z) + 2], [c + 4.5, Y(z) + 2], [c + 3, Y(z)]], true); d.text('SOIL_WATER', c + 5, Y(z) + 0.5, 1.8, `WT ${z.toFixed(2)}`); });
+  g.P.forEach(b => { d.text('SOIL_BH', b.ch, Y(b.top) + 3, 2.5, b.id, 0, 1); d.text('SOIL_TEXT', b.ch, Y(b.top) + 0.8, 1.6, `${fmtCh(b.ch)} ${b.off ? (b.off < 0 ? 'L' : 'R') + Math.abs(b.off).toFixed(1) : 'CL'} TL ${b.top.toFixed(2)}`, 0, 1); });
+  d.save(`${roadBase()}_soil_section.dxf`);
+  status(`Soil long-section DXF downloaded – ${g.P.length} logs, one layer per soil type, rock and water lines.`, 'ok');
+}
+
+// ---------- PDF report ----------
+function soilProfImage(W, H) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const P = soilPlaced(), L = RD.ali ? RD.ali.L : Math.max(...P.map(b => b.ch)) * 1.05;
+  const zs = soilZs().concat(RD.gp ? RD.gp.filter(p => p.z === p.z).map(p => p.z) : []).concat(RD.res ? RD.st.map(s => s.zd) : []);
+  let zmin = Math.min(...zs), zmax = Math.max(...zs); const pad = Math.max((zmax - zmin) * 0.1, 1); zmin -= pad; zmax += pad;
+  const m = { l: 70, r: 20, t: 24, b: 44 }, X = c => m.l + c / L * (W - m.l - m.r), Y = z => H - m.b - (z - zmin) / (zmax - zmin) * (H - m.t - m.b);
+  ctx.font = '15px Arial'; ctx.strokeStyle = '#eceff1'; ctx.fillStyle = '#66737f'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  const ys = G.niceStep((zmax - zmin) / 6), xs = G.niceStep(L / 10);
+  for (let z = Math.ceil(zmin / ys) * ys; z <= zmax; z += ys) { ctx.beginPath(); ctx.moveTo(m.l, Y(z)); ctx.lineTo(W - m.r, Y(z)); ctx.stroke(); ctx.fillText(+z.toFixed(2), m.l - 6, Y(z)); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let c = 0; c <= L + 1e-6; c += xs) { ctx.beginPath(); ctx.moveTo(X(c), m.t); ctx.lineTo(X(c), H - m.b); ctx.stroke(); ctx.fillText(fmtCh0(c), X(c), H - m.b + 6); }
+  if (RD.gp) { ctx.beginPath(); let s = false; RD.gp.forEach(p => { if (p.z !== p.z) { s = false; return; } s ? ctx.lineTo(X(p.ch), Y(p.z)) : ctx.moveTo(X(p.ch), Y(p.z)); s = true; }); ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 2; ctx.stroke(); }
+  if (RD.res) { ctx.beginPath(); for (let i = 0; i <= 600; i++) { const c = L * i / 600; i ? ctx.lineTo(X(c), Y(dz(c))) : ctx.moveTo(X(c), Y(dz(c))); } ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 2.6; ctx.stroke(); }
+  ctx.font = 'bold 13px Arial'; const sv = ctx.font; soilDrawProf(ctx, X, Y, m, W, H); ctx.font = sv;
+  return cv;
+}
+async function soilPDF() {
+  if (!window.jspdf) return status('PDF library did not load – check the internet connection.', 'err');
+  busy(true, 'Building soil report…');
+  try {
+    const doc = newPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' }), meta = getMeta(), Wp = 297, Hp = 210, M = 10, navy = [15, 42, 63], amber = [242, 165, 22];
+    const header = (t) => { doc.setFillColor(...navy); doc.rect(0, 0, Wp, 18, 'F'); doc.setFillColor(...amber); doc.rect(0, 18, Wp, 1, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(meta.company || 'Land Surveying Services', M, 11);
+      doc.setTextColor(...amber); doc.setFontSize(11); doc.text(t, Wp - M, 8, { align: 'right' }); doc.setTextColor(200, 214, 224); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(`${RD.name || meta.project || ''}  ·  ${meta.date}`, Wp - M, 14, { align: 'right' }); doc.setTextColor(29, 42, 53); return 26; };
+    let y = header('SOIL INVESTIGATION – LONG SECTION');
+    if (soilPlaced().length) { const cv = soilProfImage(2400, 1000); doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', M, y, Wp - 2 * M, (Wp - 2 * M) * 1000 / 2400); y += (Wp - 2 * M) * 1000 / 2400 + 5; }
+    doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.text('Engineering checks', M, y); doc.setFont('helvetica', 'normal'); y += 4.5;
+    soilChecks().forEach(c => { const t = doc.splitTextToSize((c.k === 'err' ? '! ' : c.k === 'ok' ? 'OK ' : '- ') + c.t, Wp - 2 * M); if (y + t.length * 3.8 > Hp - 8) { doc.addPage(); y = header('SOIL INVESTIGATION'); } doc.setTextColor(...(c.k === 'err' ? [179, 38, 30] : c.k === 'ok' ? [46, 125, 50] : [29, 42, 53])); doc.text(t, M, y); y += t.length * 3.8; }); doc.setTextColor(29, 42, 53);
+    // logs: 3 per page
+    const P = SOIL.bh.slice().sort((a, b) => (isFinite(a.ch) ? a.ch : 1e12) - (isFinite(b.ch) ? b.ch : 1e12)), cw = (Wp - 2 * M - 10) / 3;
+    for (let i = 0; i < P.length; i++) {
+      if (i % 3 === 0) { doc.addPage(); header('BOREHOLE / TEST PIT LOGS'); }
+      const b = P[i], x0 = M + (i % 3) * (cw + 5); let yy = 26;
+      doc.setFillColor(232, 238, 243); doc.rect(x0, yy, cw, 16, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(`${b.id}  (${b.kind === 'TP' ? 'Test pit' : 'Borehole'})`, x0 + 2, yy + 5.5);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
+      doc.text(`Ch ${isFinite(b.ch) ? fmtCh(b.ch) : '-'}  ·  Offset ${isFinite(b.off) ? (b.off < 0 ? 'L ' : b.off > 0 ? 'R ' : '') + Math.abs(b.off).toFixed(2) : '-'}  ·  Top level ${isFinite(b.top) ? b.top.toFixed(3) : '-'}`, x0 + 2, yy + 10);
+      doc.text(`Water ${isFinite(b.water) ? b.water.toFixed(2) + ' m' : 'not met'}  ·  Rock ${isFinite(soilRockD(b)) ? soilRockD(b).toFixed(2) + ' m' : 'not met'}${isFinite(b.E) ? `  ·  E ${b.E.toFixed(2)} N ${b.N.toFixed(2)}` : ''}`, x0 + 2, yy + 14); yy += 20;
+      const tot = Math.max(soilBot(b), 1), gh = 120, sc = gh / tot, gx = x0 + 2, gw = 12;
+      b.layers.forEach(l => { const c = soilT(l.soil).c, rgb = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)); doc.setFillColor(...rgb); doc.setDrawColor(62, 47, 34); doc.setLineWidth(0.2); doc.rect(gx, yy + l.from * sc, gw, (l.to - l.from) * sc, 'FD');
+        doc.setFontSize(7); doc.setTextColor(29, 42, 53); doc.text(l.from.toFixed(2), gx + gw + 1, yy + l.from * sc + 2.4);
+        const t = doc.splitTextToSize(`${l.soil}${l.desc && l.desc.toLowerCase() !== l.soil.toLowerCase() ? ' – ' + l.desc : ''}`, cw - gw - 16); doc.text(t.slice(0, Math.max(1, Math.floor((l.to - l.from) * sc / 3) )), gx + gw + 12, yy + l.from * sc + 2.4); });
+      doc.text(soilBot(b).toFixed(2), gx + gw + 1, yy + soilBot(b) * sc + 2.4);
+      if (isFinite(b.water)) { doc.setDrawColor(2, 119, 189); doc.setLineWidth(0.5); doc.line(gx - 1, yy + b.water * sc, gx + gw + 1, yy + b.water * sc); doc.setTextColor(2, 119, 189); doc.text('WT', gx - 1, yy + b.water * sc - 0.8, { align: 'right' }); doc.setTextColor(29, 42, 53); }
+      doc.setFontSize(6.5); doc.setTextColor(102, 115, 127); doc.text('Depth below top level (m)', x0 + 2, yy + gh + 6); doc.setTextColor(29, 42, 53);
+    }
+    doc.save(`${roadBase()}_soil_report.pdf`);
+    status(`Soil report PDF downloaded – long section, checks and ${P.length} logs.`, 'ok');
+  } catch (e) { status('Soil PDF failed: ' + (e && e.message || e), 'err'); }
+  busy(false);
+}
+
+// ---------- wiring ----------
+$('slImport').onclick = () => $('slFile').click();
+$('slFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) soilImport(f); };
+$('slTpl').onclick = soilTemplate; $('slXLSX').onclick = soilXLSX; $('slDXF').onclick = soilDXF; $('slPDF').onclick = soilPDF;
+$('slView').onchange = () => { SOIL.view = $('slView').value; soilSave(); soilRender(); };
+$('slShow').onchange = () => { SOIL.show = $('slShow').checked; soilSave(); soilRender(); };
+$('slClear').onchange = () => { const v = bnum($('slClear').value); SOIL.clear = isFinite(v) && v >= 0 ? v : 1; soilSave(); soilRender(); };
+$('slClearData').onclick = () => { if (!confirm('Remove all soil logs from this project?')) return; SOIL.bh = []; SOIL.file = ''; soilSave(); soilRender(); };
+soilRender();
+
 // ================= ACCOUNTS & PLANS (Supabase) =================
 const ACC_CFG = {
   url: 'https://diivicaviqrfarjxlhmo.supabase.co',
   key: 'sb_publishable_vdKQjU4YcfsiO8jPp8u8Jg_9avAlWKu',            // Supabase publishable / anon key – public by design (never the service_role key)
+  requireLogin: false, // true = the app opens only after signing in (free account)
   gating: false,      // true = PRO features locked for Free / expired trials
   contact: '',        // sales contact shown on the upgrade screen (e.g. WhatsApp number or email)
   trialDays: 14
@@ -5627,7 +5960,7 @@ const ACC_CFG = {
 const PRO_FEATURES = {
   rXLSX: 'Road study Excel (formulas)', rDXFp: 'Plan DXF', rDXFs: 'Profile & sections DXF', rXML: 'LandXML for Civil 3D', soCSV: 'Stake-out Excel', soDXF: 'Stake-out DXF', bkDXF: 'Profile DXF',
   vDXF: 'Vector map DXF', gmXLSX: 'Grid points Excel', gmDXF: 'Grid points DXF', lbXLSX: 'Levelling book Excel', cfRun: 'Cut & fill volumes', cfXLSX: 'Cut & fill Excel', cfDXF: 'Cut & fill DXF', cfPDF: 'Cut & fill report',
-  baFit: 'Best-fit alignment', baGo: 'Route search', k3Go: '3D KML', tlGo: 'Imagery timeline PDF', bDXF: 'DXF export', bXMLs: 'LandXML surface', dxfImport: 'DXF import'
+  baFit: 'Best-fit alignment', baGo: 'Route search', k3Go: '3D KML', tlGo: 'Imagery timeline PDF', bDXF: 'DXF export', bXMLs: 'LandXML surface', dxfImport: 'DXF import', slXLSX: 'Soil logs Excel', slDXF: 'Soil long-section DXF'
 };
 const ACC = { sb: null, user: null, prof: null, ready: false };
 function accPlan() {
@@ -5643,18 +5976,27 @@ async function accLoadProfile() {
   try { const { data, error } = await ACC.sb.from('profiles').select('*').eq('id', ACC.user.id).single(); if (error) throw error; ACC.prof = data; }
   catch (e) { console.warn('profile', e); ACC.prof = { plan: 'trial', trial_ends: new Date(new Date(ACC.user.created_at || Date.now()).getTime() + ACC_CFG.trialDays * 864e5).toISOString(), email: ACC.user.email }; }
 }
+const accLogo = () => { const s = document.querySelector('.top svg'); if (!s) return ''; const c = s.cloneNode(true); c.setAttribute('width', 58); c.setAttribute('height', 58); return c.outerHTML; };
+const accWall = () => !!(ACC_CFG.key && ACC_CFG.requireLogin && !ACC.user);
 function accBadge() {
   const b = $('accBtn'); if (!b) return; const pl = accPlan();
   b.style.display = ACC_CFG.key ? '' : 'none'; const tag = document.querySelector('.top .tag'); if (tag) tag.style.display = ACC_CFG.key ? 'none' : '';
   b.className = 'accbtn ' + (pl.pro ? 'pro' : ACC.user ? 'free' : 'guest');
   b.innerHTML = ACC.user ? `<b>${pl.pro ? '★' : '○'}</b><span>${esc(pl.label)}</span>` : '<b>👤</b><span>Sign in</span>';
   document.querySelectorAll('button[id]').forEach(x => x.classList.toggle('locked', ACC_CFG.gating && !!PRO_FEATURES[x.id] && !pl.pro));
+  const w = accWall(); document.body.classList.toggle('accgate', w);
+  if (w && !$('accDlg').classList.contains('on')) accView('in');
+  if (!w && $('accDlg').classList.contains('gate')) { $('accDlg').classList.remove('gate'); $('accDlg').classList.remove('on'); }
 }
 function accView(v, msg, kind) {
-  const D = $('accDlg'), pl = accPlan(); D.classList.add('on');
+  ACC.view = v; const D = $('accDlg'), pl = accPlan(), w = accWall(); D.classList.add('on'); D.classList.toggle('gate', w);
+  if (w && !['in', 'up', 'reset', 'wait', 'off', 'code', 'pw'].includes(v)) v = 'in';
   const m = msg ? `<div class="accmsg ${kind || ''}">${msg}</div>` : '';
-  const shell = (t, body) => `<div class="accbox"><div class="acchead"><b>${t}</b><button id="accX" title="Close">✕</button></div><div class="accbody">${m}${body}</div></div>`;
+  const head = w ? `<div class="gatehead">${accLogo()}<h2>X-SEC <span>PRO</span></h2><p>Road study toolkit by Hashim Survey · sign in or create a free account to continue</p></div>` : '';
+  const shell = (t, body) => `${head}<div class="accbox"><div class="acchead"><b>${t}</b>${w ? '' : '<button id="accX" title="Close">✕</button>'}</div><div class="accbody">${m}${body}</div></div>`;
   if (!ACC_CFG.key) { D.innerHTML = shell('Accounts', '<p>Accounts are not connected yet.</p>'); }
+  else if (v === 'wait') { D.innerHTML = shell('X-SEC PRO', '<p>Checking your account…</p>'); }
+  else if (v === 'off') { D.innerHTML = shell('No connection', '<p>X-SEC PRO could not reach the sign-in server. Check your internet connection and try again.</p><div class="pfbtns"><button class="btn amber" id="accRetry">Try again</button></div>'); }
   else if (v === 'upgrade') {
     D.innerHTML = shell('★ X-SEC PRO feature', `<p><b>${esc(ACC.upFeature || 'This feature')}</b> is part of <b>X-SEC PRO</b>.</p>
       <ul class="accl"><li>Excel with live formulas, DXF and LandXML exports</li><li>Cut &amp; fill and soil-stock volumes</li><li>Best-fit alignment and route search</li><li>DXF import from AutoCAD / Civil 3D</li><li>Reports without the "Free version" watermark</li></ul>
@@ -5673,23 +6015,47 @@ function accView(v, msg, kind) {
       <div class="pfbtns"><button class="btn amber" id="accDoUp">Create account</button></div><p class="hint">Already registered? <a href="#" id="accToIn">Sign in</a></p>`);
   } else if (v === 'reset') {
     D.innerHTML = shell('Reset password', `<div class="fld">Email<input id="accE" type="email" autocomplete="email"></div><div class="pfbtns"><button class="btn amber" id="accDoReset">Send reset link</button></div><p class="hint"><a href="#" id="accToIn">Back to sign in</a></p>`);
+  } else if (v === 'code') {
+    D.innerHTML = shell('Enter your sign-in code', `<p>We sent a code to <b>${esc(ACC.otpEmail || '')}</b>. Type it here, or just open the link in that email.</p>
+      <div class="fld">Code<input id="accOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" style="letter-spacing:4px;font-size:18px;text-align:center"></div>
+      <div class="pfbtns"><button class="btn amber" id="accDoOtp">Sign in</button></div><p class="hint">No email? Check Spam, or <a href="#" id="accToIn">try again</a>.</p>`);
+  } else if (v === 'pw') {
+    D.innerHTML = shell('Sign in with password', `<div class="fld">Email<input id="accE" type="email" autocomplete="email"></div><div class="fld">Password<input id="accP" type="password" autocomplete="current-password"></div>
+      <div class="pfbtns"><button class="btn amber" id="accDoIn">Sign in</button></div><p class="hint"><a href="#" id="accToIn">← Sign in without a password</a> · <a href="#" id="accToReset">Forgot password?</a></p>`);
   } else {
-    D.innerHTML = shell('Sign in to X-SEC PRO', `<div class="fld">Email<input id="accE" type="email" autocomplete="email"></div><div class="fld">Password<input id="accP" type="password" autocomplete="current-password"></div>
-      <div class="pfbtns"><button class="btn amber" id="accDoIn">Sign in</button></div><p class="hint"><a href="#" id="accToUp">Create a free account</a> · <a href="#" id="accToReset">Forgot password?</a></p>`);
+    D.innerHTML = shell('Sign in or create your free account', `${ACC.google ? `<button class="btn accg" id="accDoG"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.2 5.6c4.2-3.9 7.1-9.7 7.1-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="accor"><span>or with your email</span></div>` : ''}
+      <div class="fld">Email<input id="accE" type="email" autocomplete="email"></div>
+      <div class="pfbtns"><button class="btn ${ACC.google ? 'alt' : 'amber'}" id="accDoOtpSend">Email me a sign-in code</button></div>
+      <p class="hint">No password needed. New here? The same button creates your free account with a ${ACC_CFG.trialDays}-day PRO trial. · <a href="#" id="accToPw">Use a password</a></p>`);
   }
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = ev => { ev.preventDefault(); fn(); }; };
-  on('accX', accClose); on('accToIn', () => accView('in')); on('accToUp', () => accView('up')); on('accToReset', () => accView('reset')); on('accGoUp', () => accView('up')); on('accGoIn', () => accView('in'));
+  on('accX', accClose); on('accToIn', () => accView('in')); on('accToUp', () => accView('up')); on('accToReset', () => accView('reset')); on('accToPw', () => accView('pw')); on('accDoG', accGoogle); on('accDoOtpSend', accOtpSend); on('accDoOtp', accOtpVerify); on('accGoUp', () => accView('in')); on('accGoIn', () => accView('in'));
   on('accBuy', () => accView(ACC.user ? 'acct' : 'in', `Online payment is coming soon. To buy PRO now, contact Hashim Survey${ACC_CFG.contact ? ': <b>' + esc(ACC_CFG.contact) + '</b>' : ''} – your account is upgraded the same day.`, 'info'));
-  on('accDoIn', accSignIn); on('accDoUp', accSignUp); on('accDoReset', accReset); on('accOut', accSignOut); on('accSave', accSaveProf); on('accSetPw', accSetPw);
-  D.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { const b = D.querySelector('.btn.amber'); if (b) b.click(); } });
+  on('accDoIn', accSignIn); on('accDoUp', accSignUp); on('accDoReset', accReset); on('accOut', accSignOut); on('accSave', accSaveProf); on('accSetPw', accSetPw); on('accRetry', () => location.reload());
+  D.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { const b = D.querySelector('.btn.amber') || $('accDoOtpSend'); if (b) b.click(); } });
   const f = D.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
 }
-const accClose = () => $('accDlg').classList.remove('on');
+const accClose = () => { if (accWall()) return accView('in'); $('accDlg').classList.remove('on', 'gate'); };
 const accVal = id => ($(id) ? $(id).value.trim() : '');
 async function accSignIn() {
-  const email = accVal('accE'), password = $('accP').value; if (!email || !password) return accView('in', 'Type your email and password.', 'err');
+  const email = accVal('accE'), password = $('accP').value; if (!email || !password) return accView('pw', 'Type your email and password.', 'err');
   const { error } = await ACC.sb.auth.signInWithPassword({ email, password });
-  if (error) return accView('in', /confirm/i.test(error.message) ? 'Please confirm your email first – check your inbox for the link from X-SEC PRO.' : 'Sign in failed: ' + esc(error.message), 'err');
+  if (error) return accView('pw', /confirm/i.test(error.message) ? 'Please confirm your email first – check your inbox for the link from X-SEC PRO.' : 'Sign in failed: ' + esc(error.message), 'err');
+  accClose(); status('Signed in to X-SEC PRO.', 'ok');
+}
+const accBack = () => location.origin + location.pathname;
+async function accGoogle() { const { error } = await ACC.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: accBack() } }); if (error) accView('in', 'Google sign-in failed: ' + esc(error.message), 'err'); }
+async function accOtpSend() {
+  const email = accVal('accE'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return accView('in', 'Type your email address.', 'err');
+  const b = $('accDoOtpSend'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
+  const { error } = await ACC.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: accBack() } });
+  if (error) return accView('in', /rate|limit|seconds/i.test(error.message) ? 'Too many sign-in emails right now – please wait a few minutes and try again' + (ACC.google ? ', or use Continue with Google.' : '.') : 'Could not send the code: ' + esc(error.message), 'err');
+  ACC.otpEmail = email; accView('code');
+}
+async function accOtpVerify() {
+  const token = accVal('accOtp').replace(/\s/g, ''); if (!/^\d{6,10}$/.test(token)) return accView('code', 'Type the code from the email.', 'err');
+  const { error } = await ACC.sb.auth.verifyOtp({ email: ACC.otpEmail, token, type: 'email' });
+  if (error) return accView('code', /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired – check the latest email, or try again.' : esc(error.message), 'err');
   accClose(); status('Signed in to X-SEC PRO.', 'ok');
 }
 async function accSignUp() {
@@ -5714,20 +6080,24 @@ async function accSaveProf() {
 }
 function accUpgrade(feature) { ACC.upFeature = feature; accView('upgrade'); }
 async function accInit() {
-  accBadge(); if (!ACC_CFG.key) return;
-  if (!window.supabase || !window.supabase.createClient) { console.warn('supabase-js not loaded'); return; }
+  if (accWall()) { document.body.classList.add('accgate'); accView('wait'); }
+  if (!ACC_CFG.key) return accBadge();
+  if (!window.supabase || !window.supabase.createClient) { console.warn('supabase-js not loaded'); if (ACC_CFG.requireLogin) accView('off'); return; }
   ACC.sb = window.supabase.createClient(ACC_CFG.url, ACC_CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  fetch(ACC_CFG.url + '/auth/v1/settings', { headers: { apikey: ACC_CFG.key } }).then(r => r.json()).then(s => { ACC.google = !!(s && s.external && s.external.google); if (ACC.google && ACC.view === 'in' && $('accDlg').classList.contains('on')) accView('in'); }).catch(() => { });
   ACC.sb.auth.onAuthStateChange(async (ev, session) => {
     ACC.user = session ? session.user : null; await accLoadProfile(); accBadge();
     if (ev === 'PASSWORD_RECOVERY') accView('newpw');
     if (ev === 'SIGNED_IN' && ACC.prof && ACC.prof.company && !$('mCompany').value) $('mCompany').value = ACC.prof.company;
   });
-  const { data } = await ACC.sb.auth.getSession(); ACC.user = data && data.session ? data.session.user : null; await accLoadProfile(); ACC.ready = true; accBadge();
+  let data = null; try { ({ data } = await ACC.sb.auth.getSession()); } catch (e) { console.warn(e); }
+  ACC.user = data && data.session ? data.session.user : null; await accLoadProfile(); ACC.ready = true;
+  if (accWall()) $('accDlg').classList.remove('on'); accBadge();
 }
 // lock PRO buttons (only when gating is on)
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[id]'); if (!b || !PRO_FEATURES[b.id] || accPro()) return; e.preventDefault(); e.stopImmediatePropagation(); accUpgrade(PRO_FEATURES[b.id]); }, true);
 $('accBtn').onclick = () => accView(ACC.user ? 'acct' : 'in');
-$('accDlg').addEventListener('click', e => { if (e.target.id === 'accDlg') accClose(); });
+$('accDlg').addEventListener('click', e => { if (e.target.id === 'accDlg' && !accWall()) accClose(); });
 accInit();
 
 function setMode(m) {
@@ -5997,6 +6367,17 @@ updateZoneUI(); renderResults(); enableOut();
 <p>The result shows the PI coordinates, deflections, radii and how closely the alignment follows the shots (RMS and largest distance). <span class="ui">✓ Use this alignment</span> makes it the centreline with those radii; <span class="ui">⬇ Point offsets CSV</span> lists every shot with its chainage and offset.</p>
 <h4>B · Search the best route</h4>
 <p>For a new road between two points. Type the <b>start</b> and <b>end</b> (E, N) or click them on the map, choose the ground levels (survey points, GeoTIFF or the free DEM), the <b>max. grade</b> and how far the road may <b>detour</b>. <span class="ui">▶ Search routes</span> compares three routes – <b>Shortest</b>, <b>Balanced</b> and <b>Flattest</b> – with length, ground grades, a quick earthwork estimate and the number of curves. The one with the least earthwork is selected; choose any and press <span class="ui">✓ Use selected route</span>, then run the road study for the real volumes.</p>
+</section>
+<section id="h-soil" data-t="Soil investigation" data-sub="1">
+<h3>🪨 Soil investigation (boreholes &amp; test pits)</h3>
+<p>In <b>Road study</b>, the <span class="ui">Soil investigation</span> card imports borehole and test-pit logs from Excel (.xlsx) or CSV – <b>one row per layer</b>. Press <span class="ui">Template</span> for the layout.</p>
+<ul><li><b>Columns:</b> BH / TP id, Chainage + Offset <i>or</i> Easting + Northing (project coordinates), Top level, From (m), To (m), Soil, Description, Water depth, Rock depth. The id, location and top level are needed only on the first row of each log.</li>
+<li><b>Offsets:</b> left negative, or written as <i>L 5</i> / <i>5R</i>. Logs given by E/N are placed on the chainage when the road study runs.</li>
+<li><b>Soil types:</b> Fill, Topsoil, Sand, Silty sand, Clay, Gravel, Sabkha, Caprock, Rock – or a description (e.g. "weathered limestone") from which the type is detected. Each type has its own colour.</li>
+<li><b>Rock:</b> from the Rock depth column, otherwise the top of the first Rock / Caprock layer.</li></ul>
+<p>On the long section the logs are drawn as columns. <b>Join layers between logs</b> connects the same soil in neighbouring logs (dashed, interpolated); a layer found in one log only thins out half-way. <b>Log columns only</b> shows just the logs. The rock line and water table are drawn dashed.</p>
+<p><b>Checks:</b> design below rock (rock excavation), design closer to the groundwater than the clearance you set, sabkha within 1.5 m of the surface, logs outside the corridor or beyond the road ends, and logs more than 500 m apart.</p>
+<p><b>Outputs:</b> Excel (boreholes, layers with levels as formulas, summary by soil type, checks), a DXF soil long section (one layer per soil type, rock and water lines), and a PDF soil report (long section, checks and a log sheet for every borehole). The soil data is kept in the browser and in the project file.</p>
 </section>
 
 <section id="h-criteria" data-t="Design criteria" data-sub="1">
