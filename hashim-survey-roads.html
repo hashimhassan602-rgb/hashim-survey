@@ -182,6 +182,8 @@
   #busy div{background:#fff;padding:14px 20px;border-radius:10px;font-weight:600;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.2)}
   #busy i{width:18px;height:18px;border:3px solid #dfe3e8;border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
+  .zlab span{display:inline-block;transform:translate(6px,-50%);white-space:nowrap;font:600 11px Inter,Arial,sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 2px #000;pointer-events:none}
+  #ptLblBox{position:absolute;left:10px;bottom:28px;z-index:800;background:rgba(255,255,255,.94);border-radius:8px;padding:5px 8px;gap:4px;flex-direction:column;align-items:flex-start;font:600 12px Inter,Arial,sans-serif;color:#0f2a3f;box-shadow:0 1px 4px rgba(0,0,0,.3)}#ptLblBox select{font:inherit;font-weight:400;border:1px solid #cfd8dc;border-radius:5px;padding:2px 4px}#ptLblBox small{font-weight:400;color:#9a6700}
   #drawHint{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:900;background:var(--navy);color:#fff;padding:8px 10px 8px 14px;border-radius:10px;display:none;gap:10px;align-items:center;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92%}
   #drawHint button{font:inherit;font-size:12.5px;font-weight:700;border:0;border-radius:7px;padding:6px 10px;cursor:pointer}
   #drawFinish{background:var(--amber);color:var(--navy)}#drawCancel{background:#33506a;color:#fff}
@@ -283,6 +285,8 @@
   .slck{margin:8px 0 0;padding-left:18px;font-size:12.5px}.slck li{margin:2px 0}.slck li.err{color:#b3261e}.slck li.warn{color:#9a6700}.slck li.ok{color:#2e7d32}.slck li.info{color:#455a64}
   #accDlg .accg{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #c7ccd1;font-weight:600}#accDlg .accg:hover{background:#f5f7f9}
   #accDlg .accor{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#7b8794;font-size:12px}#accDlg .accor:before,#accDlg .accor:after{content:'';flex:1;height:1px;background:#dde3e8}
+  .aarow{display:flex;align-items:center;gap:6px;margin:3px 0}.aarow i,.aasw{display:inline-block;flex:none;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}.aarow input{flex:1;font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px}.aarow span{flex:1;font-size:12.5px}.aarow span.hint{flex:none}.aarow button{border:0;background:none;cursor:pointer;color:#888}
+  .aatbl td,.aatbl th{font-size:11.5px;padding:3px 5px;white-space:nowrap}.aatbl tr[data-i]{cursor:pointer}.aatbl tr.aasel td{background:#fff6e0}.aatbl td.aaerr{color:#b3261e;font-weight:600}.aatbl td.aawarn{color:#9a6700}.aatbl td.aaok{color:#2e7d32}
   #accDlg{position:fixed;inset:0;z-index:4900;background:rgba(9,22,33,.55);display:none;align-items:center;justify-content:center;padding:16px}
   #accDlg.on{display:flex}
   #accDlg.gate{z-index:9000;background:radial-gradient(circle at 30% 20%,#1d4566 0,#0F2A3F 55%,#081a28 100%);flex-direction:column}
@@ -320,7 +324,7 @@
 
     <div class="tabs"><button class="tab on" data-m="road">🛣 Road study<small>alignment · levels · sections</small></button><button class="tab" data-m="vec">▦ Vector map<small>plots &amp; roads</small></button><button class="tab" data-m="cf">⛰ Cut &amp; fill<small>OGL · final · stock</small></button><button class="tab" data-m="geo">🌍 Geo data<small>CRS · imagery · terrain</small></button></div>
     <div class="card">
-      <div class="drop" id="drop"><strong>Choose KML / KMZ / DXF / CSV</strong> or drop here
+      <div class="drop" id="drop"><strong>Choose KML / KMZ / DXF / CSV / Excel</strong> or drop here
         <small id="dropHint">KML/KMZ plot boundary or CSV survey levels → contours &amp; report</small>
         <small>Files stay in your browser – nothing is uploaded.</small>
         <input type="file" id="file" accept=".kml,.kmz,.dxf,.dwg,.csv,.txt,.xyz,.pts,.xlsx,.xlsm,.tif,.tiff" multiple hidden></div>
@@ -444,11 +448,6 @@
     </div>
     </div>
     <div id="tabRoad" style="display:none">
-      <div class="card brcard">
-        <h2><b>💬</b> Describe your road</h2>
-        <div class="hint" style="margin-top:-4px">Write a few lines about the road – the assistant gives a typical cross-section, a feature layout, field &amp; design checklists and ready templates.</div>
-        <div class="btns" style="margin-top:6px"><button class="btn amber" id="brOpen">💬 Describe your road…</button></div>
-      </div>
       <div class="card frcard">
         <h2><b>🧭</b> Road from ground levels (field workflow)</h2>
         <div class="step"><span>A</span> Alignment – draw it, or type the PI coordinates (Point, Easting, Northing per line, in the project coordinate system)</div>
@@ -480,30 +479,23 @@
         <div class="row" id="rUseRow" style="display:none"><label for="rUse">Use road from vector map</label><select id="rUse"></select></div>
         <div class="hint" id="rInfo">Load a KML with the road centreline (a path in Google Earth), draw it on the map, or pick a road from the Vector map. CSV survey points dropped here are used as ground levels.</div>
       </div>
-      <div class="card bacard">
-        <h2><b>🎯</b> Best alignment from points</h2>
-        <details open><summary><b>A · Fit a centreline to road shots</b> – points along an existing road or track</summary>
-          <div class="row"><label for="baSrc">Points</label><select id="baSrc"><option value="survey">Survey points loaded</option><option value="file">Load a points file…</option></select><input type="file" id="baFile" accept=".csv,.txt,.xyz,.pts,.xlsx,.xlsm,.xls" hidden></div>
-          <div class="row"><label for="baKind">The points are</label><select id="baKind"><option value="cl">On the centreline</option><option value="edges">On both edges (centre = middle)</option></select></div>
-          <div class="grid2" style="margin-top:6px"><div class="fld">Min. straight length (m)<input id="baTol" type="number" step="5" value="30"></div><div class="fld">Min. radius (m)<input id="baRmin" type="number" step="5" placeholder="10"></div></div>
-          <div class="fld" style="margin-top:6px">Averaging length along road (m)<input id="baBin" type="number" step="1" placeholder="auto"></div>
-          <div class="btns"><button class="btn amber" id="baFit" disabled>▶ Fit best alignment</button></div>
-          <div id="baFitRes"></div>
-          <div class="grid2" style="margin-top:6px"><button class="btn" id="baUseFit" disabled>✓ Use this alignment</button><button class="btn alt" id="baCSV" disabled>⬇ Point offsets CSV</button></div>
-          <div class="hint">The points are ordered along the road and averaged across it; straight runs are found from the change of direction, the PIs are where the straights meet, and every bend gets the radius that follows the points best.</div>
-        </details>
-        <details><summary><b>B · Search the best route</b> – ground levels over an area, start → end</summary>
-          <div class="fld" style="margin-top:6px">Start (E, N)<input id="baStart" placeholder="226300.00, 2572700.00"></div>
-          <div class="fld" style="margin-top:6px">End (E, N)<input id="baEnd" placeholder="227100.00, 2573200.00"></div>
-          <div class="btns"><button class="btn alt" id="baPick">✎ Click start &amp; end on map</button><button class="btn alt" id="baFromCL" style="flex:none">From centreline</button></div>
-          <div class="row"><label for="baGnd">Ground levels</label><select id="baGnd"><option value="auto">Auto (survey points / GeoTIFF / free DEM)</option><option value="tin">Survey points (TIN)</option><option value="tif">GeoTIFF</option><option value="dem">Free global DEM (~30 m)</option></select></div>
-          <div class="grid2" style="margin-top:6px"><div class="fld">Max. grade (%)<input id="baGmax" type="number" step="0.5" placeholder="from criteria"></div><div class="fld">Max. detour (%)<input id="baDet" type="number" step="5" value="40"></div></div>
-          <div class="fld" style="margin-top:6px">Search grid (m)<input id="baCell" type="number" step="1" placeholder="auto"></div>
-          <div class="btns"><button class="btn amber" id="baGo">▶ Search routes</button></div>
-          <div id="baRouteRes"></div>
-          <div class="btns"><button class="btn" id="baUseRoute" disabled>✓ Use selected route</button></div>
-          <div class="hint">Three routes are searched: <b>Shortest</b>, <b>Balanced</b> and <b>Flattest</b> (avoids slopes steeper than the max. grade). The one with the least estimated earthwork is selected.</div>
-        </details>
+      <div class="card aacard">
+        <h2><b>📊</b> Compare routes – best alignment</h2>
+        <div class="hint" style="margin-top:-4px">Add the route options (drawn, the centreline, Vector map roads or KML). Each one gets a full design on the ground surface and is checked against the design standards: max grade, min radius, vertical curves (K) and min fill. Routes that pass are ranked – shortest first.</div>
+        <div style="margin-top:8px;font-size:13px"><b>Routes</b></div>
+        <div id="aaRoutes"></div>
+        <div class="btns"><button class="btn alt" id="aaDraw">✎ Draw a route</button><button class="btn alt" id="aaFromCL" style="flex:none">+ Centreline</button></div>
+        <div class="btns" style="margin-top:4px"><select id="aaVec" style="flex:1;font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:7px"><option value="">+ Vector map road…</option></select><button class="btn alt" id="aaKmlBtn" style="flex:none">Import KML</button></div>
+        <input type="file" id="aaKml" accept=".kml,.kmz" hidden>
+        <div style="margin-top:10px;font-size:13px"><b>Zones</b> <span class="hint">(optional)</span></div>
+        <div id="aaZones"></div>
+        <div class="btns"><select id="aaZType" style="flex:1;font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:7px"><option value="nogo">⛔ No-go (route fails)</option><option value="avoid">⚠ Avoid (note)</option><option value="prefer">✓ Preferred corridor</option></select><button class="btn alt" id="aaZDraw" style="flex:none">✎ Draw zone</button></div>
+        <div class="hint">KML polygons become zones – the type is read from the name (no-go / avoid / prefer), otherwise the type selected here.</div>
+        <div class="row" style="margin-top:8px"><label for="aaGnd">Ground surface</label><select id="aaGnd"><option value="auto">Auto (survey points / GeoTIFF / free DEM)</option><option value="tin">Survey points (TIN)</option><option value="tif">GeoTIFF</option><option value="dem">Free global DEM (online)</option><option value="cfogl">Cut &amp; fill – OGL points</option><option value="cffin">Cut &amp; fill – final surface</option></select></div>
+        <div class="grid2" style="margin-top:6px"><div class="fld">Max. cut / fill depth (m)<input id="aaDepth" type="number" step="0.5" value="5"></div><div class="fld" style="justify-content:flex-end"><span class="hint">Speed, grade, radius, K and min fill come from the design criteria below.</span></div></div>
+        <div class="btns"><button class="btn amber" id="aaGo" disabled>▶ Analyse routes</button><button class="btn alt" id="aaClear" style="flex:none">Clear</button></div>
+        <div id="aaRes"></div>
+        <div class="grid2" style="margin-top:8px"><button class="btn alt" id="aaPDF" disabled>⬇ PDF report</button><button class="btn alt" id="aaXLSX" disabled>Excel</button><button class="btn alt" id="aaDXF" disabled>DXF (AutoCAD)</button><button class="btn alt" id="aaKML" disabled>KML (Google Earth)</button></div>
       </div>
       <div class="card">
         <h2><b>2</b> Design criteria</h2>
@@ -643,24 +635,6 @@
       </div>
     </div>
     <div id="accDlg" role="dialog" aria-modal="true" aria-label="Account"></div>
-    <div id="brief" role="dialog" aria-modal="true" aria-label="Describe your road">
-      <div class="brbox">
-        <div class="brhead"><h3>💬 Describe your road</h3><span>Road assistant · typical values – check against your design standard</span><button id="brClose" title="Close (Esc)">✕</button></div>
-        <div class="brmain">
-          <div class="brleft">
-            <textarea id="brText" placeholder="Example: Rural road 6 km long across sandy desert, 2 lanes, 80 km/h, trucks to the quarry, crosses 2 wadis, one junction with the highway at 0+000."></textarea>
-            <div class="brex"><small>Examples:</small><span id="brEx"></span></div>
-            <button class="btn amber" id="brGo">▶ Analyse (Ctrl+Enter)</button>
-            <h4>What I understood</h4>
-            <div id="brFound" class="hint">–</div>
-          </div>
-          <div class="brright">
-            <div id="brTabs" class="brtabs"><button data-t="sec" class="on">Cross-section</button><button data-t="lay">Feature layout</button><button data-t="chk">Checklists</button><button data-t="tpl">Templates</button><button data-t="pic">Pictures</button></div>
-            <div id="brOut"></div>
-          </div>
-        </div>
-      </div>
-    </div>
     <div id="tabCF" style="display:none">
       <div class="card">
         <h2><b>1</b> Plot limit</h2>
@@ -751,8 +725,11 @@
           <div class="impgrid">
             <div class="fld">Sheet<select id="impSheet"></select></div>
             <div class="fld">Header row<input id="impHdr" type="number" min="0" value="1"></div>
-            <div class="fld">Layout<select id="impMode"><option value="long">One level per row (Chainage · Offset · Level)</option><option value="wide">One row per chainage, offset columns (L15 · CL · R15)</option></select></div>
-            <div class="fld">Chainage column<select id="impCh"></select></div>
+            <div class="fld">Layout<select id="impMode"><option value="long">One level per row (Chainage · Offset · Level)</option><option value="wide">One row per chainage, offset columns (L15 · CL · R15)</option><option value="en">Points: Easting · Northing · Level (no chainage)</option></select></div>
+            <div class="fld" id="impChRow">Chainage column<select id="impCh"></select></div>
+            <div class="fld" id="impERow" style="display:none">Easting column<select id="impE"></select></div>
+            <div class="fld" id="impNRow" style="display:none">Northing column<select id="impN"></select></div>
+            <div class="fld" id="impSnRow" style="display:none">Group shots into sections every (m)<input id="impSnap" type="number" min="0" step="5" placeholder="exact chainage"></div>
             <div class="fld" id="impLvRow">Level column<select id="impLv"></select></div>
             <div class="fld" id="impOfRow">Offset column (optional)<select id="impOf"></select></div>
             <div class="fld">Point column (optional)<select id="impPt"></select></div>
@@ -775,6 +752,7 @@
       <div class="dpane col" id="d_feat" style="display:none"><div class="xsbar"><select id="featFilter"><option value="all">All items</option><option value="st:pending">Pending</option><option value="st:revise">To revise</option><option value="st:rejected">Rejected</option><option value="st:approved">Approved</option><option>Start / end</option><option>Intersection</option><option>Horizontal curve</option><option>Vertical</option><option>Crossing</option></select><span id="featSum"></span></div><div class="tscroll" id="featTbl"></div></div>
       <div class="dpane col" id="d_vol" style="display:none"><div class="cvbox" style="flex:0 0 42%"><canvas id="rMass"></canvas></div><div class="tscroll" id="volTbl"></div></div>
     </div>
+    <div id="ptLblBox" style="display:none"><div><span>📍 Point labels</span> <select id="ptLbl"><option value="z">Level</option><option value="idz">ID + level</option><option value="all">ID + level + description</option><option value="off">Off</option></select> <small id="ptLblHint"></small></div><div><span>⛰ Surface</span> <select id="psShow"><option value="cont">Contours</option><option value="lab">Contours + labels</option><option value="off">Off</option></select> <select id="psIv" title="Contour interval"><option value="auto">auto</option><option value="0.1">0.1 m</option><option value="0.25">0.25 m</option><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option></select> <small id="psInfo" style="color:#55636e"></small></div></div>
     <div id="drawHint"><span id="drawMsg"></span><button id="drawFinish">Finish</button><button id="drawCancel">Cancel</button></div>
     <div id="busy"><div><i></i><span id="busyMsg">Working…</span></div></div>
   </div>
@@ -1456,10 +1434,16 @@ async function loadFiles(files) {
   }
   const csv = [], kml = [];
   const xls = files.filter(f => /\.(xlsx|xlsm|xls)$/i.test(f.name)); files = files.filter(f => !/\.(xlsx|xlsm|xls)$/i.test(f.name));
-  if (xls.length) { if (S.mode !== 'road') setMode('road'); await impFile(xls[0]); }
+  for (const x of xls) {   // a point list (ID E N H DES) → survey points; a chainage table → levels import
+    let sh = null; try { sh = /\.xls$/i.test(x.name) ? null : await readXLSX(await x.arrayBuffer()); } catch (e) { }
+    const s = sh && sh.find(q => ptNormalize(q.rows) || ptLooksLikeList(q.rows));
+    if (s) { const norm = ptNormalize(s.rows); ptLoad(norm ? 'ID,E,N,H,DES\n' + norm : s.rows.map(r => r.join(',')).join('\n'), x.name); continue; }
+    if (S.mode !== 'road') setMode('road'); await impFile(x); break;
+  }
   const tifs = files.filter(f => /\.(tif|tiff)$/i.test(f.name)); files = files.filter(f => !/\.(tif|tiff)$/i.test(f.name));
   for (const t of tifs) await loadGeoTIFF(t);
   for (const f of files) (/\.(csv|txt|xyz|pts)$/i.test(f.name) ? csv : kml).push(f);
+  if (csv.length && S.mode !== 'geo') { const t0 = await csv[0].text(), r0 = ptSplit(t0); if ((ptNormalize(r0) || ptLooksLikeList(r0)) && ptLoad(t0, csv[0].name)) csv.length = 0; }
   if (csv.length && S.mode === 'road') { const { pts, fmt: f } = parseTable(await csv[0].text(), 'auto'); const zp = pts.filter(p => p.z != null); if (zp.length >= 3) { S.survey = zp; reproject(); $('rSrc').value = 'auto'; RD.surfKey = ''; status(`${zp.length} survey points loaded (${f}) – they will be used as ground for the road study.`, 'ok'); if (RD.res) runRoad(true); else drawAll(); } else status('No points with levels found in the CSV.', 'err'); csv.length = 0; }
   if (csv.length && (S.mode === 'vec' || S.mode === 'geo')) { status('CSV survey levels belong to the Road data tab – switch tabs to use them.', 'warn'); csv.length = 0; }
   if (csv.length) { $('impText').value = await csv[0].text(); $('impUse').value = 'survey'; $('impBox').open = true; status('Coordinate file loaded – check the format and press Import.'); }
@@ -1510,6 +1494,36 @@ function fillPolySelect() {
 }
 
 // ---------------- CSV / text import ----------------
+// point lists "ID E N H DES" (any column order when there is a header; CSV, TXT or Excel) → survey points
+function ptSplit(text) { return text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^[#;]/.test(l)).map(l => (/[,;\t]/.test(l) ? l.split(/\s*[,;\t]\s*/) : l.split(/\s+/)).map(s => s.trim())); }
+function ptNormalize(rows) {
+  const hi = rows.findIndex(r => r.some(c => /^(e|x|east|easting|e\(m\)|e \(m\)|إحداثي س|شرق)/i.test(String(c || '').trim())) && r.some(c => /^(n|y|north|northing|n\(m\)|n \(m\)|إحداثي ص|شمال)/i.test(String(c || '').trim())));
+  if (hi < 0 || hi > 10) return null;
+  const h = rows[hi].map(c => String(c || '').trim()), f = rx => h.findIndex(c => rx.test(c));
+  const iE = f(/^(e|x|east|easting|e ?\(m\)|إحداثي س|شرق)/i), iN = f(/^(n|y|north|northing|n ?\(m\)|إحداثي ص|شمال)/i), iZ = f(/^(h|z|rl|r\.l\.?|level|elev|elevation|height|ht|منسوب|المنسوب|ارتفاع)/i);
+  if (f(/chain|station|^ch\.?$/i) >= 0) return null;   // a chainage table – not a point list
+  const iP = f(/^(id|pt|point|pnt|name|no\.?|stn|station id|رقم|النقطة)/i), iD = f(/^(des|desc|description|code|remark|remarks|note|feature|الوصف|وصف|ملاحظ)/i);
+  const out = [];
+  rows.slice(hi + 1).forEach((r, k) => { const E = r[iE], N = r[iN]; if (!isFinite(bnum(E)) || !isFinite(bnum(N))) return;
+    out.push([iP >= 0 && r[iP] !== '' && r[iP] != null ? String(r[iP]).replace(/,/g, ' ') : `P${k + 1}`, bnum(E), bnum(N), iZ >= 0 && isFinite(bnum(r[iZ])) ? bnum(r[iZ]) : '', iD >= 0 ? String(r[iD] || '').replace(/,/g, ' ') : ''].join(',')); });
+  return out.length ? out.join('\n') : null;
+}
+function ptLooksLikeList(rows) {   // no header: ID, E, N, (H), (DES)
+  const d = rows.filter(r => r.length >= 3).slice(0, 20); if (d.length < 2) return false;
+  return d.filter(r => isFinite(bnum(r[1])) && isFinite(bnum(r[2])) && Math.abs(bnum(r[1])) > 180 && Math.abs(bnum(r[2])) > 180 && !/^\d+\+\d/.test(String(r[0]))).length >= d.length * 0.8;
+}
+function ptLoad(text, name) {
+  const rows = ptSplit(text), norm = ptNormalize(rows), { pts, fmt: fm } = parseTable(norm || text, norm ? 'PENZ' : 'auto');
+  if (!pts.length) return false;
+  S.survey = $('ptAppend') && $('ptAppend').checked ? S.survey.concat(pts) : pts; reproject();
+  if ($('rSrc')) { $('rSrc').value = 'auto'; RD.surfKey = ''; }
+  const nz = pts.filter(p => p.z != null).length, nd = pts.filter(p => p.d).length;
+  const sf = nz >= 3 ? psBuild() : null;
+  status(`${pts.length} points loaded from ${name} (${norm ? 'columns from the header' : fm})${nz ? ` · ${nz} with level` : ' · no levels'}${nd ? ` · ${nd} with description` : ''}.` + (sf ? ` Surface built (TIN, ${PS.st.min.toFixed(2)}–${PS.st.max.toFixed(2)} m, contours every ${+PS.iv.toFixed(3)} m). Now draw the road – Road study → ✎ Draw centreline – or draw a few options and let 📊 Compare routes pick the best; both read this surface.` : ' Add levels to build a surface.'), nz ? 'ok' : 'warn');
+  if (S.mode === 'road' && RD.res) runRoad(true); else drawAll();
+  const ll = pts.map(p => [p.lat, p.lon]); if (map.fitBounds && ll.length) map.fitBounds(L.latLngBounds(ll), { padding: [40, 40], maxZoom: 18 });
+  return true;
+}
 function parseTable(text, fmtSel) {
   const rows = [];
   text.split(/\r?\n/).forEach(line => {
@@ -1734,8 +1748,9 @@ function profile() {
 // ---------------- drawing on map ----------------
 function drawAll() {
   Object.values(LG).forEach(g => { if (g !== LG.draw) g.clearLayers(); });
+  if (S.mode !== 'cf') drawSurveyPts(); else if ($('ptLblBox')) $('ptLblBox').style.display = 'none';
   if (S.mode === 'vec') { drawVec(); gmPlots(); gmDraw(); return; }
-  if (S.mode === 'road') { drawRoad(); baDraw(); if (typeof soilMap === 'function') soilMap(); return; }
+  if (S.mode === 'road') { drawRoad(); if (typeof baDraw === 'function') baDraw(); if (typeof aaDraw === 'function') aaDraw(); if (typeof soilMap === 'function') soilMap(); return; }
   if (S.mode === 'cf') { cfDrawMap(); return; }
   if (S.mode === 'geo') { drawVec(); if (S.boundary) L.polygon(S.boundary, { color: COL.bound, weight: 3, fillOpacity: 0.05 }).addTo(LG.bound); if (RD.ll) L.polyline(RD.ali ? roadLine(0).map(p => toLL(p[0], p[1])) : RD.ll, { color: COL.prof, weight: 3 }).addTo(LG.road); return; }
   // snap mode: other plots only as clickable outlines
@@ -1760,8 +1775,69 @@ function drawAll() {
     L.polyline(ll, { color: COL.prof, weight: 2.5, dashArray: '7 5' }).addTo(LG.prof);
     [['A', ll[0]], ['B', ll.at(-1)]].forEach(([t, p]) => L.marker(p, { interactive: false, icon: L.divIcon({ className: 'plab', html: `<span>${t}</span>`, iconSize: null }) }).addTo(LG.prof));
   }
+  drawSurveyPts();
+}
+// ---------- surface from the imported points (TIN + contours on the map) ----------
+const PS = { key: '', surf: null, hull: null, cont: [], iv: 0, st: null };
+function psKey() { const s = S.survey; return s.length ? `${s.length}|${s[0].lat}|${s[0].lon}|${s[s.length - 1].lat}|${s[s.length - 1].z}` : ''; }
+function psBuild() {
+  const k = psKey(); if (k === PS.key) return PS.surf; PS.key = k; PS.surf = null; PS.cont = []; PS.hull = null; PS.st = null;
+  const P = S.survey.filter(p => p.z != null && isFinite(p.z)).map(p => { const u = toU(p.lat, p.lon); return [u[0], u[1], +p.z]; });
+  if (P.length < 3) return null;
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), pad = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.02 + 1;
+  const bb = { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad };
+  try { PS.surf = tinFrom(P, bb); } catch (e) { return null; }
+  PS.hull = G.hull(P.map(p => [p[0], p[1]]));
+  const zs = P.map(p => p[2]), mn = Math.min(...zs), mx = Math.max(...zs); PS.st = { n: P.length, min: mn, max: mx, area: Math.abs(PS.hull.reduce((s, p, i, h) => { const q = h[(i + 1) % h.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2 };
+  psContours(); return PS.surf;
+}
+function psContours() {
+  PS.cont = []; if (!PS.surf || !PS.st) return; const sel = $('psIv'), rel = Math.max(PS.st.max - PS.st.min, 0.05);
+  let iv = sel && sel.value !== 'auto' ? +sel.value : G.niceStep(rel / 12); while (rel / iv > 150) iv = G.niceStep(iv * 1.5); PS.iv = iv;
+  PS.cont = G.contours(PS.surf, iv).filter(c => c.pts.length >= 2).map(c => ({ ...c, major: Math.round(c.elev / iv) % 5 === 0 }));
+}
+// share of a polyline (lat/lon) that lies on the points surface
+function psCover(ll) {
+  if (!psBuild() || !PS.hull || ll.length < 2) return null; const U = ll.map(p => toU(p[0], p[1])); let tot = 0, ins = 0;
+  for (let i = 0; i < U.length - 1; i++) { const d = Math.hypot(U[i + 1][0] - U[i][0], U[i + 1][1] - U[i][1]), n = Math.max(1, Math.ceil(d / 2)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = U[i][0] + t * (U[i + 1][0] - U[i][0]), y = U[i][1] + t * (U[i + 1][1] - U[i][1]); tot += d / n; if (G.inPoly(x, y, PS.hull)) ins += d / n; } }
+  return tot ? ins / tot : 0;
+}
+function psDraw() {
+  const mode = $('psShow') ? $('psShow').value : 'cont';
+  if (!S.survey.length || mode === 'off' || !psBuild()) { if ($('psInfo')) $('psInfo').textContent = S.survey.length && !PS.surf ? 'needs 3+ points with levels' : ''; return; }
+  $('psInfo').textContent = `${PS.st.n} pts · ${PS.st.min.toFixed(2)}–${PS.st.max.toFixed(2)} m · every ${+PS.iv.toFixed(3)} m`;
+  L.polygon(PS.hull.map(p => toLL(p[0], p[1])), { color: '#ffd54f', weight: 2, dashArray: '6 4', fill: false, interactive: false }).addTo(LG.cont);
+  let labels = 0;
+  PS.cont.forEach(c => { const ll = c.pts.map(p => toLL(p[0], p[1]));
+    L.polyline(ll, { color: c.major ? '#ffb300' : '#ffe082', weight: c.major ? 2 : 1, opacity: c.major ? 0.95 : 0.75, interactive: false }).addTo(LG.cont);
+    if (mode === 'lab' && c.major && ll.length > 6 && labels < 60) { labels++; L.marker(ll[Math.floor(ll.length / 2)], { interactive: false, icon: L.divIcon({ className: 'clab', html: `<span>${fmt(c.elev, PS.iv < 0.1 ? 2 : PS.iv < 1 ? 1 : 0)}</span>`, iconSize: null }) }).addTo(LG.clab); } });
+}
+function drawSurveyPts() {
+  LG.pts.clearLayers(); if (S.mode !== 'snap') { LG.cont.clearLayers(); LG.clab.clearLayers(); psDraw(); }
   S.survey.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 3, color: '#fff', weight: 1, fillColor: COL.pt, fillOpacity: 1 })
     .bindTooltip(`${esc(p.id)}: ${fmt(p.z, 3)} m${p.d ? ' · ' + esc(p.d) : ''}`).addTo(LG.pts));
+  ptLabels();
+}
+if (map.on) map.on('zoomend moveend', () => { if (S.survey.length && S.mode !== 'cf' && $('ptLbl') && $('ptLbl').value !== 'off') drawSurveyPts(); });
+$('psShow').onchange = () => { try { localStorage.setItem('xsec_psshow', $('psShow').value); } catch (e) { } drawAll(); };
+$('psIv').onchange = () => { psContours(); drawAll(); };
+try { const v = localStorage.getItem('xsec_psshow'); if (v) $('psShow').value = v; } catch (e) { }
+$('ptLbl').onchange = () => { try { localStorage.setItem('xsec_ptlbl', $('ptLbl').value); } catch (e) { } drawAll(); };
+try { const v = localStorage.getItem('xsec_ptlbl'); if (v) $('ptLbl').value = v; } catch (e) { }
+// level labels next to the survey points (shown when zoomed in, or always for small sets)
+function ptLabels() {
+  const sel = $('ptLbl'), box = $('ptLblBox'); if (!sel) return;
+  box.style.display = S.survey.length ? 'flex' : 'none';
+  const mode = sel.value, z = map.getZoom ? map.getZoom() : 20, many = S.survey.length > 400 && z < 17;
+  $('ptLblHint').textContent = mode !== 'off' && many ? 'zoom in to see them' : '';
+  if (mode === 'off' || many || !L.marker) return;
+  const bb = map.getBounds ? map.getBounds() : null, b = bb && bb.pad ? bb.pad(0.2) : null; let n = 0;
+  for (const p of S.survey) {
+    if (b && b.contains && !b.contains([p.lat, p.lon])) continue; if (++n > 1500) break;
+    const lv = p.z != null ? (+p.z).toFixed(+sel.dataset.dec || 3) : '–';
+    const t = mode === 'z' ? lv : mode === 'idz' ? `${esc(p.id)} · ${lv}` : `${esc(p.id)} · ${lv}${p.d ? ' · ' + esc(p.d) : ''}`;
+    L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'zlab', html: `<span>${t}</span>`, iconSize: null }) }).addTo(LG.pts);
+  }
 }
 const decs = () => S.interval < 1 ? (S.interval < 0.5 && S.interval !== 0.25 ? 1 : 2) : (S.interval % 1 ? 1 : 0);
 
@@ -1776,6 +1852,8 @@ const DRAW_MSG = {
   routese: 'Click the START point, then the END point of the new road (Finish or double-click after the end).',
   gridpoly: 'Click the corners of the grid polygon. Double-click or Finish when done. Backspace = undo point.',
   cflimit: 'Click the corners of the plot limit. Double-click or Finish when done. Backspace = undo point.',
+  aaroute: 'Click the route points (PIs) from start to end. Double-click or Finish. Backspace = undo point.',
+  aazone: 'Click the corners of the zone. Double-click or Finish when done. Backspace = undo point.',
   centre: 'Click the road centreline points (PIs) from start to end. Curves are fitted at the bends. Double-click or Finish.'
 };
 function startDraw(mode) {
@@ -1787,8 +1865,10 @@ function endDraw() { drawMode = null; LG.draw.clearLayers(); map.doubleClickZoom
 function finishDraw() {
   const pts = drawPts.filter((p, i) => i === 0 || p[0] !== drawPts[i - 1][0] || p[1] !== drawPts[i - 1][1]);
   const mode = drawMode; endDraw();
-  if (mode === 'routese') { if (pts.length < 2) return status('Click both the start and the end point.', 'warn'); BA.S = toU(...pts[0]); BA.E = toU(...pts[pts.length - 1]); baShowSE(); drawAll(); return status('Start and end set – press ▶ Search routes.', 'ok'); }
+  if (mode === 'routese') return;
   if (mode === 'gridpoly') { if (pts.length < 3) return status('Draw at least 3 corners.', 'warn'); return gmSetPoly(pts, 'Drawn polygon'); }
+  if (mode === 'aaroute') { if (pts.length < 2) return status('Draw at least 2 points.', 'warn'); return aaAddRoute(pts, null, 'drawn'); }
+  if (mode === 'aazone') { if (pts.length < 3) return status('Draw at least 3 corners.', 'warn'); return aaAddZone(pts, AA.zoneType); }
   if (mode === 'cflimit') { if (pts.length < 3) return status('Draw at least 3 corners.', 'warn'); return cfSetLimit(pts, 'Drawn limit'); }
   if (mode === 'boundary' || mode === 'plot') {
     if (pts.length < 3) return status('Draw at least 3 corners.', 'warn');
@@ -1822,7 +1902,7 @@ function snapPt(ll) {
 }
 function redrawTemp() {
   LG.draw.clearLayers(); if (!drawPts.length) return;
-  const poly = (drawMode === 'boundary' || drawMode === 'plot' || drawMode === 'cflimit' || drawMode === 'gridpoly'), c = drawMode === 'road' ? '#ff5252' : drawMode === 'centre' ? '#00e5ff' : drawMode === 'profile' ? COL.prof : COL.bound;
+  const poly = (drawMode === 'boundary' || drawMode === 'plot' || drawMode === 'cflimit' || drawMode === 'gridpoly' || drawMode === 'aazone'), c = drawMode === 'road' ? '#ff5252' : drawMode === 'centre' ? '#00e5ff' : drawMode === 'profile' ? COL.prof : COL.bound;
   (poly && drawPts.length > 2 ? L.polygon(drawPts, { color: c, weight: 2, dashArray: '5 4', fillOpacity: 0.1 }) : L.polyline(drawPts, { color: c, weight: 2, dashArray: '5 4' })).addTo(LG.draw);
   drawPts.forEach(p => L.circleMarker(p, { radius: 4, color: '#000', weight: 1, fillColor: '#fff', fillOpacity: 1 }).addTo(LG.draw));
 }
@@ -2467,6 +2547,7 @@ function readCrit() {
     step: Math.max(5, v('rStep', 20)), halfW: Math.max(10, v('rHalfW', 30)), factor: Math.max(0.5, v('rFactor', 1)), src: $('rSrc').value, Kc: SPEED[sp].Kc, Ks: SPEED[sp].Ks };
 }
 function setCentreline(ll, name) {
+  setTimeout(() => { const cv = S.survey.length ? psCover(ll) : null; if (cv != null && cv < 0.98) status(cv < 0.02 ? 'The road is outside the surveyed points – the ground will come from the GeoTIFF / free DEM instead.' : `Only ${Math.round(cv * 100)} % of the road lies on the surveyed points surface (yellow dashed outline) – the rest has no survey levels. Extend the survey or set the ground source.`, 'warn'); }, 50);
   ll = ll.filter((p, i) => i === 0 || Math.abs(p[0] - ll[i - 1][0]) > 1e-10 || Math.abs(p[1] - ll[i - 1][1]) > 1e-10);
   if (ll.length < 2) { status('A centreline needs at least 2 points.', 'err'); return; }
   RD.runId = (RD.runId || 0) + 1; busy(false);
@@ -4281,6 +4362,7 @@ function readCSVtext(t) {
 }
 const RXside = /^side$|^side\b|الجهة|الاتجاه|^l\/r$/i;
 const RXdsg = /design|proposed|frl|f\.r\.l|formation|finish|road level|red level|تصميم|التصميمي|المقترح|المصمم/i;
+const RXE = /east|^e$|^x$|^e\s*\(|^x\s*\(|شرق|الشرقي|إحداثي س/i, RXN = /north|^n$|^y$|^n\s*\(|^y\s*\(|شمال|الشمالي|إحداثي ص/i;
 const RX = { ch: /chain|^ch\.?$|station|^sta|^km|مسافة|المسافة|تراكمي|الكيلو/i, lvl: /level|elev|^r\.?l|^z$|height|منسوب|المنسوب|ارتفاع/i, off: /offset|^off|^side$|إزاحة|ازاحة|الإزاحة|البعد/i, pt: /point|^pt|peg|^id$|^no\.?$|name|رقم|الوتد|النقطة/i };
 const isOffHead = h => { h = String(h).trim(); return /^(c\.?\s*l|محور|المحور)$/i.test(h) || /^(l|r|left|right|يسار|يمين)\s*[-:=]?\s*\d+(\.\d+)?\s*m?$/i.test(h); };
 function guessCols(rows) {
@@ -4290,7 +4372,10 @@ function guessCols(rows) {
     h.forEach((cell, i) => { const s = String(cell || '').trim(); if (!s) return;
       if (RXdsg.test(s)) { if (m.dsg < 0) m.dsg = i; } else if (m.side < 0 && RXside.test(s)) m.side = i; else if (m.ch < 0 && RX.ch.test(s)) m.ch = i; else if (RX.lvl.test(s)) { if (m.lvl < 0 || /ground|existing|ngl|natural|طبيعي|أرض|ارض/i.test(s)) m.lvl = i; } else if (m.off < 0 && RX.off.test(s)) m.off = i; else if (m.pt < 0 && RX.pt.test(s)) m.pt = i; });
     const offCols = h.map((c, i) => isOffHead(c) ? i : -1).filter(i => i >= 0);
-    const wide = offCols.length >= 2 && m.ch >= 0;
+    m.E = h.findIndex(c => RXE.test(String(c || '').trim())); m.N = h.findIndex(c => RXN.test(String(c || '').trim()));
+    if (m.E >= 0 && m.N >= 0 && m.ch < 0) { if (m.off === m.E || m.off === m.N) m.off = -1; if (m.pt === m.E || m.pt === m.N) m.pt = -1; }
+    const wide = offCols.length >= 2 && m.ch >= 0, en = m.ch < 0 && m.E >= 0 && m.N >= 0 && m.lvl >= 0;
+    if (en) { const score = 7 + (m.pt >= 0 ? 1 : 0); if (score > best.score) best = { score, hr, m, wide: false, en: true, offCols }; continue; }
     const score = (m.ch >= 0 ? 3 : 0) + (m.lvl >= 0 ? 3 : 0) + (m.off >= 0 ? 1 : 0) + (m.pt >= 0 ? 1 : 0) + (wide ? 4 : 0);
     if (score > best.score) best = { score, hr, m, wide, offCols };
   }
@@ -4311,21 +4396,34 @@ function impOpen(sheets, fname) {
 }
 function impGuess() {
   const sh = IMP.sheets[IMP.si], g = guessCols(sh.rows);
-  $('impHdr').value = g.hr + 1; $('impMode').value = g.wide ? 'wide' : 'long';
+  $('impHdr').value = g.hr + 1; $('impMode').value = g.en ? 'en' : g.wide ? 'wide' : 'long';
   impCols(g); impPreview();
 }
 function impCols(g) {
   const sh = IMP.sheets[IMP.si], hr = +$('impHdr').value - 1, head = hr >= 0 ? (sh.rows[hr] || []) : [], nc = Math.max(...sh.rows.slice(0, 60).map(r => r.length), 1);
   const opts = (sel) => `<option value="-1">—</option>` + Array.from({ length: nc }, (_, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${XL.colL(i)}${head[i] ? ' · ' + esc(String(head[i]).slice(0, 22)) : ''}</option>`).join('');
-  const m = g ? g.m : { ch: +$('impCh').value, lvl: +$('impLv').value, off: +$('impOf').value, pt: +$('impPt').value, side: +$('impSd').value, dsg: +$('impDs').value };
+  const m = g ? g.m : { ch: +$('impCh').value, lvl: +$('impLv').value, off: +$('impOf').value, pt: +$('impPt').value, side: +$('impSd').value, dsg: +$('impDs').value, E: +$('impE').value, N: +$('impN').value };
+  if (m.E == null || m.E < 0) m.E = head.findIndex(c => RXE.test(String(c || '').trim())); if (m.N == null || m.N < 0) m.N = head.findIndex(c => RXN.test(String(c || '').trim()));
+  $('impE').innerHTML = opts(m.E); $('impN').innerHTML = opts(m.N);
+  const en = $('impMode').value === 'en'; $('impChRow').style.display = en ? 'none' : ''; $('impERow').style.display = $('impNRow').style.display = $('impSnRow').style.display = en ? '' : 'none';
   $('impDs').innerHTML = opts(m.dsg ?? -1); $('impSd').innerHTML = opts(m.side ?? -1); $('impCh').innerHTML = opts(m.ch); $('impLv').innerHTML = opts(m.lvl); $('impOf').innerHTML = opts(m.off); $('impPt').innerHTML = opts(m.pt);
   const wide = $('impMode').value === 'wide';
-  $('impLvRow').style.display = wide ? 'none' : ''; $('impOfRow').style.display = wide ? 'none' : ''; $('impSdRow').style.display = wide ? 'none' : '';
+  $('impLvRow').style.display = wide ? 'none' : ''; $('impOfRow').style.display = wide || en ? 'none' : ''; $('impSdRow').style.display = wide || en ? 'none' : '';
   $('impWideInfo').textContent = wide ? `Offset columns: ${head.map((h, i) => isOffHead(h) ? `${XL.colL(i)} = ${offLbl(boff(String(h).replace(/\s+/g, '')))}` : null).filter(Boolean).join(' · ') || 'none found in the header row'}` : '';
 }
 function impRecords() {
   const sh = IMP.sheets[IMP.si], hr = +$('impHdr').value - 1, head = hr >= 0 ? (sh.rows[hr] || []) : [], ci = +$('impCh').value, out = [];
   const data = sh.rows.slice(hr + 1);
+  if ($('impMode').value === 'en') {
+    const ei = +$('impE').value, ni = +$('impN').value, li = +$('impLv').value, pi = +$('impPt').value, di = +$('impDs').value, snap = Math.max(0, +$('impSnap').value || 0);
+    const ali = impAli(); IMP.en = { ali, pts: [], skipped: 0 };
+    data.forEach(r => { const E = bnum(r[ei]), N = bnum(r[ni]), z = bnum(r[li]), dz = di >= 0 ? bnum(r[di]) : NaN; if (!isFinite(E) || !isFinite(N) || (!isFinite(z) && !isFinite(dz))) return;
+      const pt = pi >= 0 ? String(r[pi] || '') : ''; IMP.en.pts.push({ E, N, z, pt });
+      if (!ali) return; const q = impProject(ali, E, N); if (!q) { IMP.en.skipped++; return; }
+      let ch = q.ch; if (snap) ch = Math.round(ch / snap) * snap;
+      out.push({ pt, ch: Math.min(Math.max(ch, 0), ali.L), off: +q.off.toFixed(2), z, dz: Math.abs(q.off) < 0.05 ? dz : NaN, E, N }); });
+    return out;
+  }
   if ($('impMode').value === 'wide') {
     const di = +$('impDs').value;
     const oc = head.map((h, i) => isOffHead(h) ? [i, boff(String(h).replace(/\s+/g, '').replace(/^left/i, 'L').replace(/^right/i, 'R'))] : null).filter(x => x && isFinite(x[1]));
@@ -4339,10 +4437,30 @@ function impRecords() {
   }
   return out;
 }
+// alignment for E/N points: the road study centreline (drawn, typed PIs or loaded)
+function impAli() { if (!RD.ll || RD.ll.length < 2) return null; if (RD.ali) return RD.ali; try { return G.buildAli(RD.ll.map(p => toU(p[0], p[1])), RD.radii || [], readCrit().Rdef); } catch (e) { return null; } }
+// project a point (project CRS) onto the alignment → chainage, offset (+ right); null if beyond the ends
+function impProject(ali, E, N) {
+  let ll; try { ll = fromProj(E, N); } catch (e) { return null; } if (!ll || !isFinite(ll[0])) return null; const [x, y] = toU(ll[0], ll[1]);
+  let best = { d: Infinity, ch: 0 }; const st = Math.max(ali.L / 2000, 0.5);
+  for (let ch = 0; ch <= ali.L + 1e-9; ch += st) { const q = G.ptAt(ali, Math.min(ch, ali.L)), d = Math.hypot(x - q.E, y - q.N); if (d < best.d) best = { d, ch: Math.min(ch, ali.L) }; }
+  let a = Math.max(0, best.ch - st), b = Math.min(ali.L, best.ch + st);   // refine (golden section)
+  for (let i = 0; i < 40; i++) { const m1 = a + (b - a) * 0.382, m2 = a + (b - a) * 0.618, d1 = (q => Math.hypot(x - q.E, y - q.N))(G.ptAt(ali, m1)), d2 = (q => Math.hypot(x - q.E, y - q.N))(G.ptAt(ali, m2)); if (d1 < d2) b = m2; else a = m1; }
+  const ch = (a + b) / 2, q = G.ptAt(ali, ch), along = (x - q.E) * q.ux + (y - q.N) * q.uy;
+  if ((ch < 0.01 && along < -1) || (ch > ali.L - 0.01 && along > 1)) return null;   // before the start / after the end
+  return { ch, off: (x - q.E) * q.uy - (y - q.N) * q.ux };
+}
 function impPreview() {
   const sh = IMP.sheets[IMP.si], recs = (() => { try { return impRecords(); } catch (e) { return []; } })(), gl = recs.filter(r => isFinite(r.z));
   const hr = +$('impHdr').value - 1, show = sh.rows.slice(Math.max(0, hr), Math.max(0, hr) + 7), nc = Math.min(12, Math.max(...show.map(r => r.length), 1));
   $('impPrev').innerHTML = `<table class="dt"><tr>${Array.from({ length: nc }, (_, i) => `<th>${XL.colL(i)}</th>`).join('')}</tr>${show.map((r, k) => `<tr${k === 0 && hr >= 0 ? ' class="k"' : ''}>${Array.from({ length: nc }, (_, i) => `<td>${esc((v => /^-?\d+\.\d{4,}$/.test(v) ? (+v).toFixed(3) : v)(String(r[i] ?? '')).slice(0, 16))}</td>`).join('')}</tr>`).join('')}</table>`;
+  if ($('impMode').value === 'en' && IMP.en) {
+    const P = IMP.en.pts;
+    $('impStat').innerHTML = !P.length ? 'No rows with Easting, Northing and Level found – check the columns.' : !IMP.en.ali
+      ? `<b>${P.length}</b> points (E, N, level). <b>No road centreline yet</b> – they will be loaded as <b>survey points</b> and used as the ground surface (TIN). To turn them into chainage/offset levels, set the centreline first (draw it, type the PIs or load a KML) and import again.`
+      : `<b>${recs.length}</b> points placed on the centreline · chainage and offset worked out from E/N · Ch ${fmtCh(Math.min(...recs.map(r => r.ch)))} → ${fmtCh(Math.max(...recs.map(r => r.ch)))} · offsets ${Math.min(...recs.map(r => r.off)).toFixed(1)} to ${Math.max(...recs.map(r => r.off)).toFixed(1)} m${IMP.en.skipped ? ` · <b>${IMP.en.skipped}</b> beyond the road ends skipped` : ''}.`;
+    $('lvGo').disabled = !P.length; return;
+  }
   const chs = new Set(recs.map(r => r.ch)), nd = new Set(recs.filter(r => isFinite(r.dz)).map(r => r.ch)).size;
   $('impStat').innerHTML = recs.length ? `<b>${gl.length}</b> ground levels at <b>${chs.size}</b> chainages · ${gl.filter(r => r.off).length} on offsets · Ch ${fmtCh(Math.min(...recs.map(r => r.ch)))} → ${fmtCh(Math.max(...recs.map(r => r.ch)))}${gl.length ? ` · levels ${Math.min(...gl.map(r => r.z)).toFixed(3)} – ${Math.max(...gl.map(r => r.z)).toFixed(3)}` : ''}${nd ? ` · <b class="ok">design levels at ${nd} chainages – the road grade line will follow them</b>` : ''}` : '<span class="bad">No rows with both a chainage and a level – check the columns and header row.</span>';
   $('lvGo').disabled = !recs.length;
@@ -4361,10 +4479,19 @@ $('impFileIn').onchange = () => { const f = $('impFileIn').files[0]; $('impFileI
 $('impSheet').onchange = () => { IMP.si = +$('impSheet').value; impGuess(); };
 $('impHdr').onchange = () => { impCols(guessCols(IMP.sheets[IMP.si].rows).hr === +$('impHdr').value - 1 ? guessCols(IMP.sheets[IMP.si].rows) : null); impPreview(); };
 $('impMode').onchange = () => { impCols(null); impPreview(); };
-['impCh', 'impLv', 'impOf', 'impPt', 'impSd', 'impDs'].forEach(id => $(id).onchange = impPreview);
+['impCh', 'impLv', 'impOf', 'impPt', 'impSd', 'impDs', 'impE', 'impN', 'impSnap'].forEach(id => $(id).onchange = impPreview);
 $('impCancel').onclick = () => { $('impDlg').style.display = 'none'; };
 $('lvGo').onclick = () => {
-  const recs = impRecords(); if (!recs.length) return;
+  const recs = impRecords();
+  if ($('impMode').value === 'en' && IMP.en && !IMP.en.ali) {   // no centreline – load as survey points (ground surface)
+    const P = IMP.en.pts.filter(p => isFinite(p.z)); if (!P.length) return;
+    const add = P.map((p, i) => { const ll = fromProj(p.E, p.N), [E, N] = toU(ll[0], ll[1]); return { id: p.pt || `P${i + 1}`, lat: ll[0], lon: ll[1], z: p.z, d: '', E, N }; });
+    ensureZone(add[0].lat, add[0].lon); S.survey = $('impAppend').checked ? S.survey.concat(add) : add;
+    $('impDlg').style.display = 'none'; if (typeof reproject === 'function') reproject(); drawAll();
+    if ($('rSrc').querySelector('option[value="tin"]')) $('rSrc').value = 'tin';
+    return status(`${add.length} points (E, N, level) loaded as survey points – they are the ground surface (TIN) for the road study, cut & fill and route comparison.`, 'ok');
+  }
+  if (!recs.length) return;
   const rows = recs.map(r => ({ pt: r.pt, ch: (+r.ch.toFixed(3)).toString(), off: offLbl(r.off), rl0: isFinite(r.z) ? r.z.toFixed(3) : '', dz: isFinite(r.dz) ? r.dz.toFixed(3) : '', rem: '' }));
   if ($('impAppend').checked) BK.rows = BK.rows.filter(r => !blank(r)).concat(rows); else { BK.rows = rows; BK.z0 = ''; BK.g = ''; $('bkZ0').value = ''; $('bkG').value = ''; }
   $('impDlg').style.display = 'none'; bookRender();
@@ -4711,356 +4838,6 @@ $('cfMode').onchange = () => { CF.res = null; cfInfo(); cfRender(); drawAll(); }
 $('cfLevel').oninput = () => cfInfo();
 $('cfRun').onclick = cfCompute; $('cfPDF').onclick = cfPDF; $('cfXLSX').onclick = () => cfXLSX(); $('cfDXF').onclick = cfDXF; $('cfCSV').onclick = cfCSV;
 cfInfo(); cfRender();
-
-// ================= ROAD BRIEF – describe your road → typical section, feature layout, checklists, templates =================
-const BR = { p: null, tab: 'sec' };
-const BR_EX = [
-  ['Rural desert road', 'Rural road 6 km long across sandy desert between the farms and the main highway. 2 lanes, 80 km/h, trucks to the quarry. Crosses 2 wadis, one at 2+300. One junction with the highway at 0+000.'],
-  ['Urban street', 'Residential street inside the town, 2 lanes of 3.5 m with parking on both sides, 2 m footpaths, kerbs, street lighting, 40 km/h, 800 m long with 3 junctions. Water and power cables along the road.'],
-  ['Dual carriageway', 'Dual carriageway, 4 lanes, 100 km/h, 4 m median, 2.5 m shoulders, rolling terrain, 12 km, 2 roundabouts and 3 box culverts.'],
-  ['Farm track', 'Unpaved farm access track 1.5 km long, 6 m wide, flat sand, light traffic.']
-];
-const W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, single: 1, a: 1, an: 1 };
-const brNum = s => s == null ? null : (W2N[s] != null ? W2N[s] : +s);
-// Arabic → English keywords so the same rules read both languages
-const BR_AR = [[/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)], [/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)], [/٫/g, '.'], [/،/g, ','],
-  [/كم\s*\/\s*(?:س|ساعة)|كلم\s*\/\s*س/g, ' km/h '], [/كيلو ?متر|كلم|كم/g, ' km '], [/(\d)\s*م(?=[\s,.]|$)/g, '$1 m '], [/\sمتر\b|\sمتر(?=[\s,.]|$)|أمتار/g, ' m '],
-  [/حارتين|حارتان|مسارين|مساران/g, ' 2 lanes '], [/حارة واحدة|مسار واحد/g, ' 1 lane '], [/حارات|حارة|مسارات|مسار/g, ' lanes '],
-  [/بطول|طوله|الطول|طول/g, ' length '], [/بعرض|عرضه|العرض|عرض/g, ' width '], [/أكتاف|اكتاف|كتف|الأكتاف/g, ' shoulders '], [/السرعة التصميمية|سرعة تصميمية|بسرعة|السرعة|سرعة/g, ' speed '],
-  [/أرصفة|ارصفة|رصيف|الرصيف/g, ' footpaths '], [/جزيرة وسطية|جزيرة|الجزيرة/g, ' median '], [/مزدوج|ثنائي الاتجاه مفصول/g, ' dual '], [/حرم الطريق|حرم/g, ' row '],
-  [/صحراوي|صحراء|الصحراء/g, ' desert '], [/كثبان/g, ' dunes '], [/رملي|رمل|رمال/g, ' sand '], [/صخري|صخر|صخور/g, ' rock '], [/جبلي|جبل|جبال/g, ' mountain '], [/تلال|متموج/g, ' rolling '],
-  [/داخل المدينة|حضري|مدينة|سكني|سكنية|حي/g, ' urban residential '], [/ريفي|خارج المدينة/g, ' rural '], [/مزرعة|مزارع/g, ' farm '], [/ترابي|غير معبد/g, ' unpaved '], [/حصى|حصوي/g, ' gravel '],
-  [/إنارة|انارة|أعمدة إنارة/g, ' street lighting '], [/مواقف/g, ' parking '], [/دوارات|دوار/g, ' roundabout '], [/تقاطعات|تقاطع/g, ' junction '], [/عبارات|عبارة/g, ' culvert '], [/أودية|وادي|اودية/g, ' wadi '], [/جسور|جسر/g, ' bridge '],
-  [/شاحنات|ثقيلة/g, ' trucks '], [/بردورة|كيرب|ارصفة جانبية/g, ' kerb '], [/مياه/g, ' water '], [/كهرباء/g, ' power '], [/صرف/g, ' sewer '], [/اتصالات/g, ' telecom '], [/طريق خدمة/g, ' service road '], [/طريق سريع|طريق رئيسي/g, ' highway '], [/طريق/g, ' road ']];
-function briefParse(raw) {
-  let s = String(raw); BR_AR.forEach(([re, to]) => { s = s.replace(re, to); });
-  const t = ' ' + s.toLowerCase().replace(/[–—]/g, '-').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d)\s*(m|km|kph|kmh)\b/g, '$1 $2').replace(/\s+/g, ' ') + ' ', found = [], notes = [];
-  const m = (re) => { const r = t.match(re); return r; };
-  const num = '(\\d+(?:\\.\\d+)?)', W = '(\\d+|one|two|three|four|five|six|seven|eight|a|an|single)', M = ' ?(?:m|metres?|meters?)?';
-  const urbanRx = /urban|town|city|residential|villa|street|inside|community|district|market|school|mosque|neighbo|block|sector|sidewalk/, ruralRx = /rural|desert|farm|highway|open land|between|wadi|mountain|track|quarry|camp|oasis|link road|access road|dune/;
-  const urbanScore = (t.match(new RegExp(urbanRx.source, 'g')) || []).length, ruralScore = (t.match(new RegExp(ruralRx.source, 'g')) || []).length;
-  const p = { type: urbanScore > ruralScore ? 'urban' : 'rural' };
-  found.push(['Road type', p.type === 'urban' ? 'Urban (inside town)' : 'Rural (open land)', urbanScore + ruralScore > 0]);
-  p.track = /track|unpaved|graded road|gravel|earth road|sand road|dirt road/.test(t);
-  // lanes: "2x3 lanes", "3 lanes each direction", "4 lanes", "two-lane"
-  let r, lanesRead = false, rx = m(/(\d)\s*[x×]\s*(\d)\s*(?:-| )?lanes?/);
-  const undivided = /undivided|single carriageway|single-carriageway/.test(t);
-  if (rx) { p.lanes = +rx[1] * +rx[2]; p.dual = +rx[1] >= 2; lanesRead = true; }
-  else if ((rx = m(new RegExp(W + '[- ]?lanes? (?:in )?(?:each|per|every) (?:direction|way|side)')))) { p.lanes = brNum(rx[1]) * 2; p.dual = !undivided; lanesRead = true; }
-  else { r = m(new RegExp(W + '[- ]?lanes?(?! ?\\d)')) || m(new RegExp(W + '[- ]?lanes?')); p.lanes = r ? brNum(r[1]) : null; lanesRead = !!r;
-    p.dual = !undivided && (/dual|divided|median|motorway|freeway|expressway/.test(t) || (p.lanes >= 4 && !p.track)); if (!p.lanes) p.lanes = p.dual ? 4 : 2; }
-  if (p.lanes < 1 || p.lanes > 12) { p.lanes = p.dual ? 4 : 2; lanesRead = false; }
-  found.push(['Lanes', p.dual ? `${p.lanes} (${p.lanes / 2} each way)` : String(p.lanes), lanesRead]);
-  p.heavy = /truck|heavy|industrial|quarry|crusher|lorr|trailer|bus/.test(t);
-  r = m(new RegExp(num + ' ?(?:km ?/ ?h|kph|kmph|kmh|km per hour|mph)')) || m(new RegExp('speed (?:of |limit |is |= ?)?(?:design )?' + num));
-  const main = /highway|main road|arterial|collector|link road|express|motorway|freeway/.test(t), minor = /farm|access|service|local|internal|track/.test(t);
-  p.speed = r ? +r[1] : p.track ? 40 : p.type === 'urban' ? (main ? 60 : 40) : (main || p.dual ? 100 : minor ? 60 : 80);
-  if (p.speed > 140 || p.speed < 10) p.speed = 80;
-  found.push(['Design speed', p.speed + ' km/h', !!r]);
-  // lane width: "3.65 m lanes", "lanes 3.65", "lane width 3.5 m"
-  r = m(new RegExp('lanes? (?:width |of |wide |are |@ ?)*' + num + '(?:' + M + ')(?! ?(?:km|long))')) || m(new RegExp(num + ' ?(?:m|metres?|meters?) (?:wide )?lanes?')) || m(new RegExp('(\\d\\.\\d+) (?:wide )?lanes?'));
-  let laneRead = !!(r && +r[1] >= 2.5 && +r[1] <= 5); p.laneW = laneRead ? +r[1] : p.track ? 3.0 : p.type === 'urban' ? (main || p.heavy ? 3.65 : 3.5) : 3.65;
-  // carriageway / road width – never a length
-  const okW = v => v >= 2.5 && v <= 40;
-  const wRx = [new RegExp('(?:carriageway|pavement|asphalt|paved|road|track) width (?:of |is |= ?)?' + num + M), new RegExp('width (?:of |is |= ?)?(?:the )?(?:road |carriageway )?' + num + M + '(?! ?(?:km|long))'),
-    new RegExp(num + ' ?m (?:wide|width)'), new RegExp('wide ' + num + ' ?m'), new RegExp(num + ' ?m (?:carriageway|road|track|pavement|asphalt)(?! ?(?:long|length))'),
-    new RegExp('(?:carriageway|road|track) (?:of )?' + num + ' ?m(?! ?(?:long|length|lanes?|row))')];
-  r = null; for (const re of wRx) { const q = m(re); if (q && okW(+q[1]) && !new RegExp('(?:shoulder|footpath|sidewalk|median|parking|row|right of way|lane)s? (?:width |of )*' + q[1].replace('.', '\\.')).test(t)) { r = q; break; } }
-  p.cw = r ? +r[1] : null;
-  if (p.cw && p.dual && /total|overall|both/.test(t)) p.cw = p.cw / 2;
-  if (p.cw && !laneRead) p.laneW = Math.round(p.cw / (p.dual ? p.lanes / 2 : p.lanes) * 100) / 100;
-  if (!p.cw) p.cw = Math.round((p.dual ? p.lanes / 2 : p.lanes) * p.laneW * 100) / 100;
-  found.push(['Lane width', p.laneW + ' m', laneRead || !!r]);
-  if (p.laneW > 4.2 || p.laneW < 2.75) notes.push(`Lane width works out at ${p.laneW} m (${p.cw} m for ${p.dual ? p.lanes / 2 + ' lanes each way' : p.lanes + ' lanes'}). If the width you gave includes shoulders or is for more lanes, say so – e.g. "2 lanes of 3.65 m with 1.5 m shoulders".`);
-  found.push([p.dual ? 'Carriageway (each side)' : 'Carriageway', p.cw + ' m', !!r || laneRead]);
-  r = m(new RegExp('median (?:width |of |is )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?(?:central )?median'));
-  p.median = p.dual ? (r ? +r[1] : p.type === 'urban' ? 2.0 : 4.0) : 0; if (p.dual) found.push(['Median', p.median + ' m', !!r]);
-  const rIn = m(new RegExp('inner shoulders? (?:width |of )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?inner shoulders?'));
-  const rOut = m(new RegExp('outer(?: shoulders?)? (?:width |of )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?outer shoulders?'));
-  r = rOut || m(new RegExp('(?<!inner )shoulders? (?:width |of |are |is )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?(?:paved )?shoulders?'));
-  p.shoulder = p.type === 'urban' && !r ? 0 : r ? +r[1] : p.track ? 0.5 : p.speed >= 80 ? 2.5 : 1.5;
-  p.shIn = p.dual ? (rIn ? +rIn[1] : Math.min(1.0, p.shoulder)) : 0;
-  if (p.type !== 'urban' || r) found.push(['Shoulders', p.dual ? `outer ${p.shoulder} m · inner ${p.shIn} m` : p.shoulder + ' m', !!r || !!rIn]);
-  r = m(new RegExp('(?:foot ?paths?|sidewalks?|walkways?|pavements? for pedestrians) (?:width |of |are )*' + num + M)) || m(new RegExp(num + ' ?m (?:wide )?(?:foot ?paths?|sidewalks?|walkways?)'));
-  p.fp = /no (?:foot ?path|sidewalk)/.test(t) ? 0 : r ? +r[1] : p.type === 'urban' ? 2.0 : 0; if (p.type === 'urban' || r) found.push(['Footpaths', p.fp ? p.fp + ' m' : 'none', !!r]);
-  p.kerb = (p.type === 'urban' || /kerb|curb/.test(t)) && !/no kerb|no curb/.test(t) ? 0.15 : 0;
-  p.parking = /parking/.test(t) && !/no parking/.test(t) ? 2.5 : 0; if (p.parking) found.push(['Parking lanes', '2.5 m each side', true]);
-  r = m(new RegExp(num + ' ?m (?:row|r\\.o\\.w|right of way|reserve|corridor)')) || m(new RegExp('(?:row|r\\.o\\.w\\.?|right of way|road reserve|corridor) (?:width |of |is )*' + num + M));
-  p.row = r ? +r[1] : null; if (p.row) found.push(['Right of way', p.row + ' m', true]);
-  p.terrain = /mountain|hilly|steep/.test(t) ? 'mountainous' : /rolling|undulat|dunes?/.test(t) ? 'rolling' : 'flat'; found.push(['Terrain', p.terrain, /mountain|hilly|steep|rolling|undulat|dune|flat|level/.test(t)]);
-  p.soil = /rock|stone|gatch|hard ground/.test(t) ? 'rock' : /sand|dune|desert/.test(t) ? 'sand' : /gravel/.test(t) ? 'gravel' : /sabkha/.test(t) ? 'sabkha' : 'normal'; found.push(['Ground', p.soil === 'normal' ? 'not stated' : p.soil, p.soil !== 'normal']);
-  p.gmax = p.type === 'urban' ? 6 : { flat: p.speed >= 100 ? 3 : 4, rolling: 5, mountainous: 7 }[p.terrain];
-  p.fillS = p.soil === 'sand' ? 4 : p.speed >= 80 ? 3 : 2; p.cutS = p.soil === 'rock' ? 0.5 : p.soil === 'sand' ? 3 : 1.5;
-  p.minFill = p.type === 'urban' ? 0.15 : p.soil === 'sand' || p.soil === 'sabkha' ? 0.6 : 0.5;
-  p.camber = p.track ? 4 : 2.5; p.shS = 4; p.fpS = 2;
-  p.R = (SPEED[p.speed] || SPEED[[30, 40, 50, 60, 80, 100, 120].reduce((a, b) => Math.abs(b - p.speed) < Math.abs(a - p.speed) ? b : a)]).R;
-  // length: "12 km", "length 3 km", "500 m long", "from 1+500 to 3+200"
-  const cr = m(/(\d+)\+(\d{3}(?:\.\d+)?) ?(?:to|-|till|until) ?(\d+)\+(\d{3}(?:\.\d+)?)/);
-  r = m(new RegExp('(?:length|long) (?:of |is |= ?)?' + num + ' ?(km|kilomet\\w*|m|metres?|meters?)\\b')) || m(new RegExp(num + ' ?(km|kilomet\\w*)(?! ?/ ?h)(?!ph)(?!h)\\b')) || m(new RegExp(num + ' ?(m|metres?|meters?) (?:long|length|in length)'));
-  p.length = cr ? Math.abs((+cr[3] * 1000 + +cr[4]) - (+cr[1] * 1000 + +cr[2])) : r ? (/^k/.test(r[2]) ? +r[1] * 1000 : +r[1]) : (RD.ali ? Math.round(RD.ali.L) : null);
-  if (cr) p.ch0 = +cr[1] * 1000 + +cr[2];
-  found.push(['Length', p.length ? fmt(p.length, 0) + ' m' + (cr ? ` (${cr[1]}+${cr[2]} – ${cr[3]}+${cr[4]})` : '') : 'not stated', !!(r || cr)]);
-  // features with chainages
-  const chs = kind => { const out = [], re = new RegExp('(' + kind + ')[^.;]*?(\\d+)\\+(\\d{3}(?:\\.\\d+)?)', 'g'); let q; while ((q = re.exec(t))) out.push(+q[2] * 1000 + +q[3]); return out; };
-  const cnt = kind => { const q = t.match(new RegExp(W + ' (?:\\w+ ){0,2}(?:' + kind + ')')); return q ? brNum(q[1]) : (new RegExp(kind).test(t) ? 1 : 0); };
-  p.wadis = Math.max(cnt('wadis?|valleys?|flood|drainage crossings?'), chs('wadi').length);
-  p.culverts = Math.max(cnt('box culverts?|pipe culverts?|culverts?'), chs('culvert').length);
-  p.bridges = Math.max(cnt('bridges?'), chs('bridge').length);
-  p.junctions = Math.max(cnt('junctions?|intersections?|t-junctions?|crossroads'), chs('junction|intersection').length);
-  p.roundabouts = Math.max(cnt('roundabouts?'), chs('roundabout').length);
-  p.chJ = chs('junction|intersection'); p.chR = chs('roundabout'); p.chW = chs('wadi|culvert|bridge');
-  if (p.wadis || p.culverts) found.push(['Wadi / culverts', `${p.wadis} wadi, ${p.culverts} culvert(s)`, true]);
-  if (p.junctions || p.roundabouts) found.push(['Junctions', `${p.junctions} junction(s), ${p.roundabouts} roundabout(s)`, true]);
-  const lRx = /street ?light|lighting|lamp|illuminat|light ?poles?|lit road/; p.lighting = lRx.test(t) ? !/no (?:street ?)?light/.test(t) : p.type === 'urban'; found.push(['Street lighting', p.lighting ? 'yes' : 'no', lRx.test(t)]);
-  p.utilities = ['water', 'sewer', 'power', 'electric', 'telecom', 'gas', 'irrigation', 'storm'].filter(u => t.includes(u)).map(u => u === 'electric' ? 'power' : u);
-  if (p.utilities.length) found.push(['Utilities', p.utilities.join(', '), true]);
-  p.layers = p.track ? [['Compacted granular wearing course', 200], ['Compacted subgrade', 300]] : p.heavy || p.speed >= 100 ? [['Asphalt wearing course', 50], ['Asphalt binder course', 70], ['Crushed aggregate base', 250], ['Granular sub-base', 250]] : [['Asphalt wearing course', 50], ['Crushed aggregate base', 200], ['Granular sub-base', 200]];
-  if (p.heavy) found.push(['Traffic', 'heavy vehicles', true]);
-  notes.push('Values not stated in the description are typical starting values – check them against the client’s road design standard before use.');
-  if (p.speed >= 80 && p.fillS < 3) notes.push('At 80 km/h and above, side slopes of 1:3 or flatter (or guardrail) are usual for safety.');
-  const tw = p.dual ? p.median + 2 * (p.shIn + p.cw + p.shoulder) : p.cw + 2 * (p.type === 'urban' ? p.parking + p.kerb + p.fp : p.shoulder);
-  if (p.row && tw > p.row) notes.push(`The road as described is about ${fmt(tw, 1)} m wide, more than the ${p.row} m right of way – narrow the lanes / footpaths or check the reserve.`);
-  else if (p.row) notes.push(`Paved and walking width ≈ ${fmt(tw, 1)} m inside a ${p.row} m right of way – ${fmt((p.row - tw) / 2, 1)} m each side for verges, slopes and utilities.`);
-  if (p.soil === 'sabkha') notes.push('On sabkha, raise the road well above the ground and the water table, and allow for removal / replacement and a capping layer.');
-  if (p.soil === 'sand') notes.push('In sand, keep the road at least 0.5–0.6 m above ground and flatten slopes to limit sand drift.');
-  p.found = found; p.notes = notes; return p;
-}
-// ---- cross-section geometry (metres; x right of CL, y up from CL level) ----
-function briefGeom(p) {
-  const segs = [], dims = [], lab = [], h = p.type === 'urban' ? 0 : 1.0; let x = 0, y = 0;
-  const add = (w, dy, kind, name) => { const s = { x0: x, y0: y, x1: x + w, y1: y + dy, kind, name }; segs.push(s); if (name) dims.push([x, x + w, name, w]); x += w; y += dy; return s; };
-  if (p.dual) { add(p.median / 2, 0, 'median', 'Median'); y = 0; if (p.shIn) add(p.shIn, -p.shIn * p.camber / 100, 'shoulder', 'Inner sh.'); }
-  const half = p.dual ? p.cw : p.cw / 2, nl = p.dual ? p.lanes / 2 : p.lanes / 2;
-  for (let i = 0; i < Math.max(1, Math.round(nl)); i++) add(half / Math.max(1, Math.round(nl)), -half / Math.max(1, Math.round(nl)) * p.camber / 100, 'lane', p.track ? 'Track' : 'Lane');
-  if (p.type === 'urban') {
-    if (p.parking) add(p.parking, -p.parking * p.camber / 100, 'parking', 'Parking');
-    if (p.kerb) { segs.push({ x0: x, y0: y, x1: x, y1: y + p.kerb, kind: 'kerb' }); y += p.kerb; add(0.15, 0, 'kerbtop', ''); dims.push([x - 0.15, x, 'Kerb', 0.15]); }
-    if (p.fp) add(p.fp, p.fp * p.fpS / 100, 'fp', 'Footpath');
-    add(1.5, 0, 'verge', '');
-  } else {
-    if (p.shoulder) add(p.shoulder, -p.shoulder * p.shS / 100, 'shoulder', 'Shoulder');
-    const drop = y + h; add(drop * p.fillS, -drop, 'slope', ''); lab.push(['1:' + p.fillS, x - drop * p.fillS / 2, y + drop / 2 + 0.25]);
-    add(3, 0, 'ground', '');
-  }
-  return { segs, dims, lab, h, W: x };
-}
-function briefSVG(p, wpx = 900) {
-  const g = briefGeom(p), ex = 3, padX = 30, sc = (wpx - 2 * padX) / (2 * g.W), tot0 = p.layers.reduce((s, l) => s + l[1], 0) / 1000, ybot = g.h + tot0 + 0.45, hpx = Math.round(90 + ybot * sc * ex + 46 + 16 * p.layers.length + 20);
-  const X = x => wpx / 2 + x * sc, Y = y => 90 - y * sc * ex;
-  const mir = s => [s, { ...s, x0: -s.x0, x1: -s.x1 }];
-  let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wpx} ${hpx}" width="${wpx}" height="${hpx}" font-family="Arial" font-size="12"><rect width="100%" height="100%" fill="#fff"/>`;
-  // ground
-  const gy = -g.h;
-  o += `<rect x="0" y="${Y(gy)}" width="${wpx}" height="${hpx - Y(gy)}" fill="${p.type === 'urban' ? '#e9e4da' : '#f3e3bf'}"/>`;
-  // pavement layers under carriageway (+shoulder)
-  const tot = p.layers.reduce((s, l) => s + l[1], 0) / 1000;
-  const top = g.segs.filter(s => ['lane', 'parking', 'median', 'shoulder'].includes(s.kind));
-  const pave = top.filter(s => s.kind !== 'median');
-  let dd = 0; const lcol = ['#3b3b3b', '#5b5b5b', '#b9a27a', '#d8c79c', '#e6dcc0'];
-  p.layers.forEach((L0, li) => { const t0 = dd, t1 = dd + L0[1] / 1000; dd = t1; const poly = s => [[s.x0, s.y0 - t0], [s.x1, s.y1 - t0], [s.x1, s.y1 - t1], [s.x0, s.y0 - t1]];
-    pave.flatMap(mir).forEach(s => { o += `<polygon points="${poly(s).map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}" fill="${p.track ? (li ? '#d8c79c' : '#c8b48a') : lcol[li]}" stroke="none"/>`; }); });
-  // side fill / footpath body
-  g.segs.flatMap(mir).forEach(s => {
-    if (s.kind === 'slope') o += `<polygon points="${X(s.x0)},${Y(s.y0 - tot)} ${X(s.x0)},${Y(s.y0)} ${X(s.x1)},${Y(s.y1)}" fill="#d9c08b"/><line x1="${X(s.x0)}" y1="${Y(s.y0)}" x2="${X(s.x1)}" y2="${Y(s.y1)}" stroke="#7a5a1e" stroke-width="2"/>`;
-    if (s.kind === 'fp' || s.kind === 'verge') o += `<polygon points="${X(s.x0)},${Y(s.y0)} ${X(s.x1)},${Y(s.y1)} ${X(s.x1)},${Y(s.y1 - 0.25)} ${X(s.x0)},${Y(s.y0 - 0.25)}" fill="${s.kind === 'fp' ? '#c9c9c9' : '#cfe3b5'}" stroke="#777"/>`;
-    if (s.kind === 'kerbtop') o += `<rect x="${Math.min(X(s.x0), X(s.x1))}" y="${Y(s.y0)}" width="${Math.abs(X(s.x1) - X(s.x0))}" height="${(p.kerb + 0.3) * sc * ex}" fill="#9e9e9e" stroke="#555"/>`;
-    if (s.kind === 'median' && p.type === 'urban') o += `<polygon points="${X(s.x0)},${Y(0.15)} ${X(s.x1)},${Y(0.15)} ${X(s.x1)},${Y(-0.2)} ${X(s.x0)},${Y(-0.2)}" fill="#cfe3b5" stroke="#777"/>`;
-    if (['lane', 'parking', 'shoulder', 'median'].includes(s.kind)) o += `<line x1="${X(s.x0)}" y1="${Y(s.y0)}" x2="${X(s.x1)}" y2="${Y(s.y1)}" stroke="${s.kind === 'median' ? '#8d7a4a' : '#111'}" stroke-width="2.5"/>`;
-  });
-  // lane markings
-  g.segs.filter(s => s.kind === 'lane').forEach((s, i, a) => { if (i < a.length - 1 || (!p.dual && i === -1)) [s.x1, -s.x1].forEach(xx => o += `<rect x="${X(xx) - 2}" y="${Y(s.y1) - 4}" width="4" height="4" fill="#fff"/>`); });
-  // CL
-  o += `<line x1="${X(0)}" y1="22" x2="${X(0)}" y2="${Y(gy) + 20}" stroke="#d32f2f" stroke-dasharray="8 4 2 4"/><text x="${X(0) + 4}" y="20" fill="#d32f2f" font-weight="bold">CL</text>`;
-  // dimensions chain
-  const dimY = 48; g.dims.flatMap(d => [d, [-d[1], -d[0], d[2], d[3]]]).forEach(d => { const a = X(d[0]), b = X(d[1]); o += `<line x1="${a}" y1="${dimY}" x2="${b}" y2="${dimY}" stroke="#0F2A3F"/><line x1="${a}" y1="${dimY - 5}" x2="${a}" y2="${dimY + 5}" stroke="#0F2A3F"/><line x1="${b}" y1="${dimY - 5}" x2="${b}" y2="${dimY + 5}" stroke="#0F2A3F"/>`; if (Math.abs(b - a) > 12) o += `<text x="${(a + b) / 2}" y="${dimY - 6}" text-anchor="middle" fill="#0F2A3F" font-size="${Math.abs(b - a) > 26 ? 11 : 9}">${d[3]}</text>`; if (Math.abs(b - a) > 26) o += `<text x="${(a + b) / 2}" y="${dimY + 15}" text-anchor="middle" fill="#55636e" font-size="10">${d[2]}</text>`; });
-  // labels
-  const lane0 = g.segs.find(s => s.kind === 'lane');
-  if (lane0) o += `<text x="${X((lane0.x0 + lane0.x1) / 2)}" y="${Y(lane0.y0) - 12}" text-anchor="middle" font-size="11" fill="#333">← ${p.camber}%</text>`;
-  g.lab.forEach(l => [1, -1].forEach(sg => o += `<text x="${X(sg * l[1])}" y="${Y(l[2])}" text-anchor="middle" font-size="12" font-weight="bold" fill="#7a5a1e">${l[0]}</text>`));
-  if (g.h) o += `<text x="${X(g.W) - 4}" y="${Y(gy) - 6}" text-anchor="end" font-size="10" fill="#7a5a1e">existing ground (example fill ${g.h} m)</text>`;
-  // layer legend
-  let ly = Y(-ybot) + 30; o += `<text x="${padX}" y="${ly}" font-weight="bold" fill="#0F2A3F">Pavement (typical – confirm by pavement design)</text>`;
-  p.layers.forEach((L0, i) => { ly += 16; o += `<rect x="${padX}" y="${ly - 10}" width="14" height="10" fill="${p.track ? (i ? '#d8c79c' : '#c8b48a') : lcol[i]}"/><text x="${padX + 20}" y="${ly}" font-size="11">${L0[1]} mm ${L0[0]}</text>`; });
-  o += `<text x="${wpx - padX}" y="${hpx - 10}" text-anchor="end" font-size="10" fill="#55636e">Total width ${(2 * g.W).toFixed(2)} m shown · vertical scale ×${ex}</text></svg>`;
-  return o;
-}
-// ---- feature layout (schematic strip plan) ----
-function briefFeatures(p) {
-  const Lr = p.length || 1000, F = [], put = (ch, item, side, note, kind) => F.push({ ch: Math.max(0, Math.min(Lr, ch)), item, side, note, kind });
-  put(0, 'Start of road', 'CL', 'Tie in to existing road / boundary – survey 50 m beyond', 'start'); put(Lr, 'End of road', 'CL', 'Tie in – survey 50 m beyond', 'end');
-  const spread = (n, given) => given.length >= n ? given : given.concat(Array.from({ length: n - given.length }, (_, i) => Lr * (i + 1) / (n - given.length + 1)));
-  spread(p.junctions, p.chJ).forEach((c, i) => { put(c, 'Junction', 'L/R', p.chJ[i] != null ? 'location given' : 'proposed – confirm location', 'junction'); put(c - 100, 'Warning sign (junction ahead)', 'R', '~100 m before', 'sign'); put(c + 100, 'Warning sign (junction ahead)', 'L', '~100 m before (other direction)', 'sign'); });
-  spread(p.roundabouts, p.chR).forEach(c => { put(c, 'Roundabout', 'CL', 'island diameter per standard', 'round'); put(c - 150, 'Roundabout ahead sign', 'R', '', 'sign'); });
-  const nW = Math.max(p.wadis, p.culverts, p.bridges); spread(nW, p.chW).forEach((c, i) => { put(c, p.bridges > i ? 'Bridge' : p.speed >= 80 || p.heavy ? 'Box culvert' : 'Pipe culvert', 'CL', p.chW[i] != null ? 'location given – check low point on site' : 'proposed at wadi/low point – locate from levels', 'culvert'); if (p.type !== 'urban' && p.speed >= 80) put(c, 'Guardrail both sides', 'L/R', '~30 m each side of the structure', 'guard'); });
-  if (p.lighting) { const sp = p.type === 'urban' ? 35 : 50; for (let c = sp / 2; c < Lr; c += sp) put(c, 'Street light', p.dual ? 'Median' : (Math.round(c / sp) % 2 ? 'L' : 'R'), `spacing ~${sp} m (typical)`, 'light'); }
-  if (p.type !== 'urban' && Lr >= 1000) for (let c = 1000; c < Lr; c += 1000) put(c, 'Km post', 'R', fmtCh(c), 'km');
-  put(Math.min(150, Lr * 0.1), `Speed limit sign ${p.speed} km/h`, 'R', 'after start', 'sign');
-  p.utilities.forEach((u, i) => put(Lr * (0.2 + 0.15 * i), `${u[0].toUpperCase() + u.slice(1)} line (existing / proposed)`, 'along', 'locate & level exposed points; keep in verge/corridor', 'util'));
-  return F.sort((a, b) => a.ch - b.ch);
-}
-function briefLayoutSVG(p, F, wpx = 900) {
-  const Lr = p.length || 1000, pad = 40, X = ch => pad + ch / Lr * (wpx - 2 * pad), H = 210, cy = 105, rw = 22;
-  let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wpx} ${H}" width="${wpx}" height="${H}" font-family="Arial" font-size="11"><rect width="100%" height="100%" fill="#fff"/>`;
-  o += `<rect x="${X(0)}" y="${cy - rw}" width="${X(Lr) - X(0)}" height="${2 * rw}" fill="${p.track ? '#d8c79c' : '#4a4a4a'}"/>`;
-  if (p.dual) o += `<rect x="${X(0)}" y="${cy - 3}" width="${X(Lr) - X(0)}" height="6" fill="#9ccc65"/>`; else o += `<line x1="${X(0)}" y1="${cy}" x2="${X(Lr)}" y2="${cy}" stroke="#fff" stroke-dasharray="10 8" stroke-width="2"/>`;
-  const st = G.niceStep(Lr / 8); for (let c = 0; c <= Lr + 1e-6; c += st) o += `<line x1="${X(c)}" y1="${cy + rw}" x2="${X(c)}" y2="${cy + rw + 8}" stroke="#333"/><text x="${X(c)}" y="${cy + rw + 20}" text-anchor="middle" font-size="10">${fmtCh(c).replace(/\.00$/, '')}</text>`;
-  const sym = { start: '#2e7d32', end: '#c62828', junction: '#6a1b9a', round: '#6a1b9a', culvert: '#1565c0', guard: '#757575', light: '#f9a825', km: '#455a64', sign: '#ef6c00', util: '#00838f' };
-  F.forEach(f => {
-    const x = X(f.ch), up = f.side === 'L' || f.side === 'Median', col = sym[f.kind] || '#333';
-    if (f.kind === 'junction') o += `<rect x="${x - 7}" y="${cy - rw - 40}" width="14" height="40" fill="#4a4a4a"/><text x="${x}" y="${cy - rw - 46}" text-anchor="middle" fill="${col}" font-weight="bold">J</text>`;
-    else if (f.kind === 'round') o += `<circle cx="${x}" cy="${cy}" r="${rw + 6}" fill="none" stroke="#4a4a4a" stroke-width="8"/><circle cx="${x}" cy="${cy}" r="${rw - 8}" fill="#9ccc65"/>`;
-    else if (f.kind === 'culvert') o += `<rect x="${x - 5}" y="${cy - rw - 14}" width="10" height="${2 * rw + 28}" fill="none" stroke="${col}" stroke-width="3"/><text x="${x}" y="${cy + rw + 34}" text-anchor="middle" fill="${col}" font-weight="bold">C</text>`;
-    else if (f.kind === 'light') o += `<circle cx="${x}" cy="${f.side === 'Median' ? cy : up ? cy - rw - 6 : cy + rw + 6}" r="3" fill="${col}"/>`;
-    else if (f.kind === 'start' || f.kind === 'end') o += `<line x1="${x}" y1="${cy - rw - 16}" x2="${x}" y2="${cy + rw + 8}" stroke="${col}" stroke-width="3"/><text x="${x}" y="${cy - rw - 20}" text-anchor="middle" fill="${col}" font-weight="bold">${f.kind === 'start' ? 'START' : 'END'}</text>`;
-    else if (f.kind === 'sign') o += `<polygon points="${x},${up ? cy - rw - 18 : cy + rw + 4} ${x - 5},${up ? cy - rw - 9 : cy + rw + 13} ${x + 5},${up ? cy - rw - 9 : cy + rw + 13}" fill="${col}"/>`;
-    else if (f.kind === 'guard') o += `<line x1="${x - 12}" y1="${cy - rw - 3}" x2="${x + 12}" y2="${cy - rw - 3}" stroke="${col}" stroke-width="3"/><line x1="${x - 12}" y1="${cy + rw + 3}" x2="${x + 12}" y2="${cy + rw + 3}" stroke="${col}" stroke-width="3"/>`;
-    else if (f.kind === 'km') o += `<rect x="${x - 2}" y="${cy + rw + 2}" width="4" height="9" fill="${col}"/>`;
-    else if (f.kind === 'util') o += `<line x1="${X(0)}" y1="${cy - rw - 26 - 6 * p.utilities.indexOf(f.item.split(' ')[0].toLowerCase())}" x2="${X(Lr)}" y2="${cy - rw - 26 - 6 * p.utilities.indexOf(f.item.split(' ')[0].toLowerCase())}" stroke="${col}" stroke-dasharray="4 3"/>`;
-  });
-  const leg = [['J', 'junction', sym.junction], ['C', 'culvert / bridge', sym.culvert], ['▲', 'sign', sym.sign], ['●', 'street light', sym.light]].concat(p.utilities.length ? [['- -', 'utility', sym.util]] : []);
-  let lx = pad; leg.forEach(l => { o += `<text x="${lx}" y="${H - 8}" fill="${l[2]}" font-weight="bold">${l[0]}</text><text x="${lx + 18}" y="${H - 8}" fill="#333">${l[1]}</text>`; lx += 130; });
-  return o + `<text x="${wpx - pad}" y="18" text-anchor="end" font-size="10" fill="#55636e">Schematic – not to scale across the road · length ${fmt(Lr, 0)} m</text></svg>`;
-}
-function briefChecklists(p) {
-  const g = briefGeom(p), edge = p.dual ? p.median / 2 + p.cw : p.cw / 2, outer = Math.ceil(g.W - 3 + (p.type === 'urban' ? 0 : 2));
-  const survey = [
-    `Control: at least 2 benchmarks per km tied to the national/municipal network; check-shoot a known point every set-up.`,
-    `Cross sections every ${p.type === 'urban' ? 10 : 20} m and at every change of ground: CL, edges (±${edge.toFixed(2)} m) and up to ±${outer} m to cover the whole work area.`,
-    p.wadis || p.culverts ? `Wadi / culvert sites: bed levels 50 m upstream and downstream, bank tops, high-water marks, existing pipes (invert, size).` : null,
-    p.junctions || p.roundabouts ? `Junction tie-ins: existing road edges, kerbs and levels 50 m along each connecting road.` : null,
-    p.type === 'urban' ? `Plot boundaries, fences, gates, building entrances and finished floor levels along both sides.` : `Fences, farms, tracks and anything inside the road corridor.`,
-    p.utilities.length ? `Utilities (${p.utilities.join(', ')}): manholes, valves, poles, markers – position, cover and invert levels.` : `Look for utility markers, manholes, poles and cables along the corridor.`,
-    `Trees, poles, signs, structures and other obstructions within ±${outer} m.`,
-    `Photos at every 100 m, every structure and every junction (with chainage written in the field book).`
-  ].filter(Boolean);
-  const design = [
-    `Horizontal curves: radius ≥ ${p.R} m for ${p.speed} km/h (typical minimum).`,
-    `Vertical curves: crest K ≥ ${(SPEED[p.speed] || SPEED[60]).Kc}, sag K ≥ ${(SPEED[p.speed] || SPEED[60]).Ks}; max. grade ${p.gmax}% (${p.terrain} terrain).`,
-    `Camber ${p.camber}% ${p.type === 'urban' ? '' : `· shoulders ${p.shS}%`} · minimum longitudinal grade 0.3–0.5% where there are kerbs (drainage).`,
-    p.type === 'urban' ? `Kerb height ${p.kerb} m · footpath crossfall ${p.fpS}% towards the road · ramps at crossings.` : `Side slopes fill 1:${p.fillS}, cut 1:${p.cutS}; road ≥ ${p.minFill} m above ground.`,
-    p.wadis || p.culverts ? `Culverts sized by hydrology; road level above design flood; scour protection at inlets/outlets.` : null,
-    p.junctions || p.roundabouts ? `Junctions: sight triangles clear, turning radii for the design vehicle${p.heavy ? ' (trucks / trailers)' : ''}.` : null,
-    p.lighting ? `Lighting design per authority standard (poles ${p.type === 'urban' ? '~35' : '~50'} m typical).` : null,
-    `Check the whole design against the client’s standard (e.g. Abu Dhabi / municipality road manual) – values here are typical starting points.`
-  ].filter(Boolean);
-  return { survey, design, edge, outer };
-}
-function briefPhotoLinks(p) {
-  const base = q => 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q), list = [];
-  const kind = p.track ? 'unpaved desert track' : p.dual ? 'dual carriageway with median' : p.type === 'urban' ? `residential street${p.parking ? ' with parking' : ''}${p.fp ? ' and footpath' : ''}` : `two lane rural road${p.shoulder ? ' with shoulders' : ''}`;
-  list.push([`Similar road: ${kind}`, base(`${kind} UAE`)]);
-  list.push(['Typical cross-section drawings', base(`${kind} typical cross section drawing`)]);
-  if (p.wadis || p.culverts) list.push(['Box culvert under road', base('box culvert under desert road wadi')]);
-  if (p.roundabouts) list.push(['Roundabout layout', base('single lane roundabout layout plan')]);
-  if (p.junctions) list.push(['T-junction layout', base('T junction road layout plan')]);
-  if (p.lighting) list.push(['Street lighting on roads', base(`${p.type === 'urban' ? 'residential street' : 'rural road'} street lighting poles`)]);
-  if (p.type === 'urban' && p.kerb) list.push(['Kerb & footpath details', base('kerb and footpath detail drawing')]);
-  return list;
-}
-function briefIllustration(p, wpx = 900, hpx = 380) {   // simple perspective sketch drawn from the section
-  const g = briefGeom(p), vx = wpx / 2, vy = hpx * 0.38, bw = wpx * 0.95, sc = bw / (2 * g.W), Yb = hpx;
-  const P = (x, f) => [vx + (x * sc) * f, vy + (Yb - vy) * f];   // f = 1 near, →0 at horizon
-  const strip = (x0, x1, col) => { const a = P(x0, 1), b = P(x1, 1), c = P(x1, 0.02), d = P(x0, 0.02); return `<polygon points="${[a, b, c, d].map(q => q.join(',')).join(' ')}" fill="${col}"/>`; };
-  let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wpx} ${hpx}" width="${wpx}" height="${hpx}"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3ea"/><stop offset="1" stop-color="#e8f3fb"/></linearGradient></defs><rect width="${wpx}" height="${vy}" fill="url(#sk)"/>`;
-  o += `<rect y="${vy}" width="${wpx}" height="${hpx - vy}" fill="${p.type === 'urban' ? '#d9d4c7' : '#ecd6a4'}"/>`;
-  if (p.type === 'urban') for (let i = 0; i < 7; i++) { const s = 0.18 + i * 0.12, h = 40 + (i * 37 % 60); [-1, 1].forEach(sg => { const [x, y] = P(sg * (g.W + 2), s); o += `<rect x="${sg > 0 ? x : x - 60 * s * 3}" y="${y - h * s * 3}" width="${60 * s * 3}" height="${h * s * 3}" fill="${['#e8dcc4', '#d7c9ad', '#efe6d2'][i % 3]}" stroke="#b9a988"/>`; }); }
-  else o += `<path d="M0 ${vy} Q ${wpx * 0.2} ${vy - 18} ${wpx * 0.4} ${vy} T ${wpx} ${vy}" fill="#e3c98f"/>`;
-  g.segs.flatMap(s => [s, { ...s, x0: -s.x1, x1: -s.x0 }]).forEach(s => {
-    const col = { lane: p.track ? '#cdb487' : '#4b4b4b', parking: '#5a5a5a', shoulder: p.track ? '#d9c39a' : '#6b6b6b', median: p.type === 'urban' ? '#8bc34a' : '#c9b27f', fp: '#c7c3bb', kerbtop: '#bdbdbd', slope: '#dcc28b', verge: '#a5c78a', ground: 'none' }[s.kind];
-    if (col && col !== 'none' && s.x1 !== s.x0) o += strip(Math.min(s.x0, s.x1), Math.max(s.x0, s.x1), col);
-  });
-  if (!p.track) { const lanes = g.segs.filter(s => s.kind === 'lane'); const marks = p.dual ? [] : [0]; lanes.slice(0, -1).forEach(s => marks.push(s.x1, -s.x1)); marks.forEach(xm => { for (let f = 0.05; f < 1; f *= 1.45) { const a = P(xm, f), b = P(xm, Math.min(1, f * 1.2)); o += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="${Math.max(1, 5 * f)}"/>`; } });
-    const ed = (p.dual ? p.median / 2 + p.cw : p.cw / 2) - 0.2; [ed, -ed].forEach(xm => { const a = P(xm, 1), b = P(xm, 0.02); o += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="3"/>`; }); }
-  if (p.lighting) for (let f = 0.12; f < 1; f *= 1.5) [-1, 1].forEach(sg => { if (p.dual && sg > 0) return; const xm = p.dual ? 0 : sg * (g.W - (p.type === 'urban' ? 1.6 : 2.5)), [x, y] = P(xm, f), h = 9 * sc * f; o += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - h}" stroke="#555" stroke-width="${Math.max(1, 3 * f)}"/><line x1="${x}" y1="${y - h}" x2="${x - sg * h * 0.25}" y2="${y - h}" stroke="#555" stroke-width="${Math.max(1, 3 * f)}"/><circle cx="${x - sg * h * 0.25}" cy="${y - h + 2}" r="${Math.max(1.5, 4 * f)}" fill="#ffe082"/>`; });
-  if (p.wadis || p.culverts) { const [x, y] = P(-(g.W - 1), 0.45), w = 70 * 0.45 * 2; o += `<rect x="${x - w}" y="${y - 10}" width="${w}" height="20" fill="#9e9e9e" stroke="#616161"/><rect x="${x - w + 8}" y="${y - 4}" width="${w / 3}" height="12" fill="#37474f"/>`; }
-  return o + `<text x="10" y="${hpx - 10}" font-family="Arial" font-size="11" fill="#333" opacity=".8">Illustration of the described road (not to scale)</text></svg>`;
-}
-// ---- render / apply / export ----
-function briefRender() {
-  const p = BR.p, box = $('brOut'); if (!p) { box.innerHTML = '<div class="hint" style="padding:30px;text-align:center">Describe the road on the left and press <b>Analyse</b>.</div>'; return; }
-  $('brFound').innerHTML = `<table class="cftbl">${p.found.map(f => `<tr><td>${f[0]}</td><td style="text-align:right">${esc(f[1])} ${f[2] ? '<span title="from your description" style="color:#2e7d32">✓</span>' : '<span title="typical value – not in your description" style="color:#b26a00">≈</span>'}</td></tr>`).join('')}</table><div class="hint">✓ read from your text · ≈ typical value assumed</div>`;
-  const F = briefFeatures(p), C = briefChecklists(p);
-  document.querySelectorAll('#brTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === BR.tab));
-  if (BR.tab === 'sec') box.innerHTML = `<div class="brfig">${briefSVG(p)}</div><div class="btns"><button class="btn alt" id="brSecDXF">⬇ Cross-section DXF</button><button class="btn alt" id="brSecSVG">⬇ SVG</button></div>`;
-  if (BR.tab === 'lay') box.innerHTML = `<div class="brfig">${briefLayoutSVG(p, F)}</div><table class="cftbl"><tr><td><b>Chainage</b></td><td><b>Item</b></td><td><b>Side</b></td><td><b>Note</b></td></tr>${F.filter(f => f.kind !== 'light').map(f => `<tr><td>${fmtCh(f.ch)}</td><td>${esc(f.item)}</td><td>${f.side}</td><td>${esc(f.note)}</td></tr>`).join('')}${p.lighting ? `<tr><td colspan="4">+ ${F.filter(f => f.kind === 'light').length} street lights</td></tr>` : ''}</table>
-    <div class="btns"><button class="btn alt" id="brFeatReg" ${RD.ali ? '' : 'disabled title="Run the road study first"'}>＋ Add junctions &amp; culverts to the features register</button></div>`;
-  if (BR.tab === 'chk') box.innerHTML = `<h4>Field survey checklist</h4><ol>${C.survey.map(s => `<li>${esc(s)}</li>`).join('')}</ol><h4>Design checklist</h4><ol>${C.design.map(s => `<li>${esc(s)}</li>`).join('')}</ol><h4>Notes</h4><ul>${p.notes.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`;
-  if (BR.tab === 'tpl') box.innerHTML = `<p>Use the description to set up the program and your field templates:</p>
-    <div class="brtpl"><button class="btn amber" id="brApply">✓ Apply to Design criteria</button><span>Road type, speed, radius, widths, camber, shoulders / kerbs / footpaths, slopes, max. grade and height above ground.</span></div>
-    <div class="brtpl"><button class="btn" id="brOff">✓ Apply offsets to stake-out</button><span>L2 / L1 / CL / R1 / R2 = ±${C.outer} m, ±${C.edge.toFixed(2)} m (edges) and station interval ${p.type === 'urban' ? 10 : 20} m.</span></div>
-    <div class="brtpl"><button class="btn alt" id="brBook">⬇ Level book template (Excel)</button><span>Every station ${p.length ? `0+000 → ${fmtCh(p.length)}` : '(1 km)'} with the 5 offsets – just type the levels in the field, then import it.</span></div>
-    <div class="brtpl"><button class="btn alt" id="brPDF">⬇ Road brief (PDF)</button><span>Description, parameters, typical cross-section, feature layout and checklists – to send to the engineer or client.</span></div>`;
-  if (BR.tab === 'pic') box.innerHTML = `<div class="brfig">${briefIllustration(p)}</div><h4>See real examples on the web</h4><ul>${briefPhotoLinks(p).map(l => `<li><a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a></li>`).join('')}</ul><div class="hint">Photos open in a new tab from a web image search – they belong to their owners, so use them for reference only.</div><div class="btns"><button class="btn alt" id="brPicSVG">⬇ Illustration (SVG)</button></div>`;
-  const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
-  on('brSecDXF', briefSecDXF); on('brSecSVG', () => download(new Blob([briefSVG(p)], { type: 'image/svg+xml' }), 'typical_cross_section.svg'));
-  on('brPicSVG', () => download(new Blob([briefIllustration(p)], { type: 'image/svg+xml' }), 'road_illustration.svg'));
-  on('brApply', briefApply); on('brOff', briefOffsets); on('brBook', briefBook); on('brPDF', briefPDF);
-  on('brFeatReg', () => { let n = 0; F.filter(f => ['junction', 'round', 'culvert'].includes(f.kind) && f.ch <= RD.ali.L).forEach(f => { RD.feat.manual.push({ id: 'm' + Date.now() + n, type: f.kind === 'culvert' ? (f.item === 'Bridge' ? 'Bridge' : f.item) : 'Intersection', ch: +f.ch.toFixed(2), name: f.item, size: '', invert: '', skew: '', note: 'from road brief – ' + f.note }); n++; }); saveLocal(); buildFeatures(); renderFeatures(); drawAll(); status(`${n} item(s) added to the features register for engineering review.`, 'ok'); });
-}
-function briefAnalyse() { const txt = $('brText').value.trim(); if (!txt) return status('Describe the road first.', 'warn'); BR.p = briefParse(txt); BR.text = txt; try { localStorage.setItem('hs_brief', txt); } catch (e) { } briefRender(); }
-function briefApply() {
-  const p = BR.p; $('rType').value = p.type; $('rType').dispatchEvent(new Event('change'));
-  const sv = [30, 40, 50, 60, 80, 100, 120].reduce((a, b) => Math.abs(b - p.speed) < Math.abs(a - p.speed) ? b : a); $('rSpeed').value = String(sv);
-  const set = (id, v) => { if ($(id) && v != null) $(id).value = v; };
-  set('rRad', p.R); set('rCW', p.dual ? +(2 * p.cw + p.median).toFixed(2) : p.cw); set('rCamber', p.camber); set('rSh', p.shoulder); set('rShS', p.shS); set('rFillS', p.fillS); set('rCutS', p.cutS);
-  set('rFp', p.fp + (p.parking || 0)); set('rKerb', p.kerb); set('rFpS', p.fpS); set('rGmax', p.gmax); set('rMinFill', p.minFill); set('rStep', p.type === 'urban' ? 10 : 20);
-  const g = briefGeom(p); set('rHalfW', Math.ceil(g.W + 5));
-  typeUI(); if (RD.res) runRoad(false);
-  status(`Design criteria set from your description${p.dual ? ' (dual carriageway modelled as one paved width incl. median)' : ''}${p.parking ? ' (parking added to the footpath width)' : ''}.`, 'ok');
-}
-function briefOffsets() { const C = briefChecklists(BR.p); $('soL2').value = C.outer; $('soR2').value = C.outer; $('soL1').value = +C.edge.toFixed(2); $('soR1').value = +C.edge.toFixed(2); $('soStep').value = BR.p.type === 'urban' ? 10 : 20; status(`Stake-out offsets set: ±${C.outer} m and ±${C.edge.toFixed(2)} m, every ${$('soStep').value} m.`, 'ok'); }
-async function briefBook() {
-  if (!window.JSZip) return status('The zip library did not load – check the internet connection.', 'err');
-  const p = BR.p, C = briefChecklists(p), Lr = p.length || 1000, step = p.type === 'urban' ? 10 : 20, H = t => ({ v: t, s: 1 });
-  const rows = [[H('Point'), H('Chainage'), H('Offset L/R'), H('Level (m)'), H('Design level'), H('Remarks')]]; let n = 1;
-  const offs = [['L' + C.outer, ''], ['L' + C.edge.toFixed(2), 'edge'], ['CL', ''], ['R' + C.edge.toFixed(2), 'edge'], ['R' + C.outer, '']];
-  for (let ch = 0; ch <= Lr + 1e-6; ch += step) offs.forEach(o => rows.push([n++, fmtCh(ch), o[0], { v: '', s: 5 }, '', o[1]]));
-  const info = [[{ v: 'ROAD BRIEF – LEVEL BOOK TEMPLATE', s: 7 }], [], ['Description', BR.text]].concat(p.found.map(f => [f[0], f[1]])).concat([[], ['How to use', 'Type the measured level of each point in the yellow column (Levels sheet), then in X-SEC PRO: Road study → 📥 Import levels from Excel / CSV.']]);
-  download(await XL.build([{ name: 'Levels', rows, cols: [8, 12, 12, 12, 12, 24], freeze: 1, hdrRow: 1 }, { name: 'Brief', rows: info, cols: [24, 90] }]), 'level_book_template.xlsx');
-  status(`Level book template downloaded: ${n - 1} points (${offs.length} offsets every ${step} m).`, 'ok');
-}
-function briefSecDXF() {
-  const p = BR.p, g = briefGeom(p), d = dxfWriter([['XS_SURFACE', 7], ['XS_PAVEMENT', 8], ['XS_GROUND', 30], ['XS_CL', 1], ['XS_DIMS', 5], ['XS_TEXT', 7]], false);
-  const side = sg => g.segs.filter(s => s.kind !== 'ground').map(s => [[sg * s.x0, s.y0], [sg * s.x1, s.y1]]);
-  [1, -1].forEach(sg => { side(sg).forEach(([a, b]) => d.line('XS_SURFACE', a, b)); });
-  let dd = 0; p.layers.forEach(L0 => { dd += L0[1] / 1000; g.segs.filter(s => ['lane', 'parking', 'shoulder'].includes(s.kind)).forEach(s => [1, -1].forEach(sg => d.line('XS_PAVEMENT', [sg * s.x0, s.y0 - dd], [sg * s.x1, s.y1 - dd]))); });
-  d.line('XS_GROUND', [-g.W, -g.h], [g.W, -g.h]); d.line('XS_CL', [0, 1.5], [0, -g.h - 0.5]); d.text('XS_TEXT', 0.1, 1.6, 0.25, 'CL');
-  g.dims.forEach(dm => [1, -1].forEach(sg => { const a = sg * dm[0], b = sg * dm[1]; d.line('XS_DIMS', [a, 1.0], [b, 1.0]); d.line('XS_DIMS', [a, 0.9], [a, 1.1]); d.line('XS_DIMS', [b, 0.9], [b, 1.1]); d.text('XS_DIMS', (a + b) / 2, 1.1, 0.15, `${dm[2]} ${dm[3]}`, 0, 1); }));
-  d.text('XS_TEXT', -g.W, -g.h - 1, 0.3, `TYPICAL CROSS-SECTION – ${p.type.toUpperCase()} ${p.dual ? 'DUAL' : ''} ${p.speed} km/h (scale 1:1 in metres)`);
-  d.save('typical_cross_section.dxf'); status('Typical cross-section DXF downloaded (true scale, metres).', 'ok');
-}
-async function svgToPng(svg, w) { const img = new Image(), url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await new Promise((r, j) => { img.onload = r; img.onerror = j; img.src = url; }); const c = document.createElement('canvas'), s = w / img.width; c.width = w; c.height = Math.round(img.height * s); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); return { url: c.toDataURL('image/png'), w: c.width, h: c.height }; }
-async function briefPDF() {
-  if (!window.jspdf) return status('PDF library did not load – check the internet connection.', 'err');
-  busy(true, 'Building road brief…');
-  try {
-    const p = BR.p, F = briefFeatures(p), C = briefChecklists(p), meta = getMeta(), doc = newPDF({ unit: 'mm', format: 'a4' }), M = 14, Wd = 210 - 2 * M, navy = [15, 42, 63];
-    const head = (t, first) => { if (!first) doc.addPage(); doc.setFillColor(...navy); doc.rect(0, 0, 210, 18, 'F'); doc.setFillColor(242, 165, 22); doc.rect(0, 18, 210, 1, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(t, M, 12); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(`${meta.company || 'X-SEC PRO'} · ${meta.project || ''} · ${meta.date || ''}`, 210 - M, 12, { align: 'right' }); doc.setTextColor(29, 42, 53); return 28; };
-    let y = head('ROAD BRIEF', true);
-    doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Description', M, y); y += 5; doc.setFont('helvetica', 'normal');
-    const dl = doc.splitTextToSize(BR.text, Wd); doc.text(dl, M, y); y += dl.length * 4.2 + 4;
-    doc.setFont('helvetica', 'bold'); doc.text('Parameters  (given = from the description, typical = assumed)', M, y); y += 2;
-    p.found.forEach((f, i) => { y += 5.2; if (i % 2) { doc.setFillColor(244, 246, 248); doc.rect(M, y - 3.8, Wd, 5.2, 'F'); } doc.setFont('helvetica', 'normal'); doc.text(f[0], M + 2, y); doc.text(`${f[1]}  ${f[2] ? '(given)' : '(typical)'}`, M + Wd - 2, y, { align: 'right' }); });
-    y += 8; const s1 = await svgToPng(briefSVG(p, 1100), 1800); const ih = Wd * s1.h / s1.w; doc.setFont('helvetica', 'bold'); doc.text('Typical cross-section', M, y); doc.addImage(s1.url, 'PNG', M, y + 3, Wd, ih); y += ih + 8;
-    y = head('FEATURE LAYOUT'); const s2 = await svgToPng(briefLayoutSVG(p, F, 1100), 1800); const ih2 = Wd * s2.h / s2.w; doc.addImage(s2.url, 'PNG', M, y, Wd, ih2); y += ih2 + 6;
-    doc.setFontSize(8.5); const cols = [[22, 'Chainage'], [62, 'Item'], [16, 'Side'], [Wd - 100, 'Note']];
-    const row = (v, hdr) => { if (y > 280) { y = head('FEATURE LAYOUT (cont.)'); } let x = M; if (hdr) { doc.setFillColor(...navy); doc.rect(M, y - 4, Wd, 5.5, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); } v.forEach((t, i) => { doc.text(doc.splitTextToSize(String(t), cols[i][0] - 2)[0], x + 1, y); x += cols[i][0]; }); doc.setTextColor(29, 42, 53); doc.setFont('helvetica', 'normal'); y += 5.5; };
-    row(cols.map(c => c[1]), true); F.filter(f => f.kind !== 'light').forEach(f => row([fmtCh(f.ch), f.item, f.side, f.note])); if (p.lighting) row(['', `+ ${F.filter(f => f.kind === 'light').length} street lights`, '', 'typical spacing']);
-    y = head('CHECKLISTS'); const list = (t, arr) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(t, M, y); y += 6; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); arr.forEach((s, i) => { const l = doc.splitTextToSize(`${i + 1}. ${s}`, Wd - 4); if (y + l.length * 4.3 > 285) y = head('CHECKLISTS (cont.)'); doc.text(l, M + 2, y); y += l.length * 4.3 + 1.5; }); y += 4; };
-    list('Field survey checklist', C.survey); list('Design checklist', C.design); list('Notes', p.notes);
-    doc.save('road_brief.pdf'); status('Road brief PDF downloaded.', 'ok');
-  } catch (e) { status('PDF failed: ' + e.message, 'err'); console.error(e); }
-  busy(false);
-}
-$('brOpen').onclick = () => { $('brief').classList.add('on'); try { if (!$('brText').value) $('brText').value = localStorage.getItem('hs_brief') || ''; } catch (e) { } briefRender(); $('brText').focus(); };
-$('brClose').onclick = () => $('brief').classList.remove('on');
-$('brief').addEventListener('click', e => { if (e.target.id === 'brief') $('brief').classList.remove('on'); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('brief').classList.contains('on')) $('brief').classList.remove('on'); });
-$('brGo').onclick = briefAnalyse;
-$('brText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) briefAnalyse(); });
-$('brEx').innerHTML = BR_EX.map((x, i) => `<button class="chip" data-i="${i}">${x[0]}</button>`).join('');
-$('brEx').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { $('brText').value = BR_EX[+b.dataset.i][1]; briefAnalyse(); } };
-$('brTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.tab = b.dataset.t; briefRender(); } };
 
 // ================= GRID MAKER – points inside a polygon + along its border =================
 const GM = { ll: null, name: '', pts: [], info: null };
@@ -5468,202 +5245,271 @@ $('lbAdjChk').onchange = () => { LB.adjust = $('lbAdjChk').checked; lbRefresh();
 $('lbAdj').onclick = () => { $('lbAdjChk').checked = true; LB.adjust = true; lbRefresh(); };
 $('lbSend').onclick = lbSend; $('lbBuild').onclick = lbBuild; $('lbXLSX').onclick = lbXLSX;
 
-// ================= BEST ALIGNMENT FROM POINTS =================
-// A. best-fit centreline through scattered road shots · B. route search over the ground surface
-const BA = { file: [], fit: null, routes: null, sel: -1, S: null, E: null };
-function baSrcPts() { return $('baSrc').value === 'file' ? BA.file : S.survey; }
-function baInfo() {
-  $('baSrc').options[0].textContent = `Survey points loaded (${S.survey.length})`;
-  $('baSrc').options[1].textContent = BA.file.length ? `Points file (${BA.file.length})` : 'Load a points file…';
-  $('baFit').disabled = baSrcPts().length < 4;
-  $('baUseFit').disabled = !BA.fit; $('baCSV').disabled = !BA.fit;
-  $('baUseRoute').disabled = !(BA.routes && BA.sel >= 0);
-}
-// ---------- geometry helpers ----------
-function baDP(P, tol) {   // Douglas–Peucker, returns kept indices
-  const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1; const st = [[0, P.length - 1]];
-  while (st.length) { const [a, b] = st.pop(); let md = 0, mi = -1; const ax = P[a][0], ay = P[a][1], dx = P[b][0] - ax, dy = P[b][1] - ay, L = Math.hypot(dx, dy) || 1e-9;
-    for (let i = a + 1; i < b; i++) { const d = Math.abs((P[i][0] - ax) * dy - (P[i][1] - ay) * dx) / L; if (d > md) { md = d; mi = i; } }
-    if (md > tol && mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
-  const out = []; keep.forEach((k, i) => { if (k) out.push(i); }); return out;
-}
-function baProject(poly, cum, x, y) {   // station & signed offset (+ right) of a point on a polyline
-  let best = { d: Infinity };
-  for (let i = 0; i < poly.length - 1; i++) { const a = poly[i], b = poly[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-12; let t = ((x - a[0]) * dx + (y - a[1]) * dy) / L2; t = Math.max(0, Math.min(1, t));
-    const px = a[0] + t * dx, py = a[1] + t * dy, d = Math.hypot(x - px, y - py); if (d < best.d) { const L = Math.sqrt(L2); best = { d, s: cum[i] + t * L, off: ((x - a[0]) * dy - (y - a[1]) * dx) / L }; } }
-  return best;
-}
-const baCum = poly => { const c = [0]; for (let i = 1; i < poly.length; i++) c.push(c[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1])); return c; };
+// ================= ALIGNMENT ANALYZER – compare candidate routes against the design standards =================
 function baAliPoly(ali, step) { const out = []; for (let s = 0; s < ali.L; s += step) { const q = G.ptAt(ali, s); out.push([q.E, q.N]); } const q = G.ptAt(ali, ali.L); out.push([q.E, q.N]); return out; }
-function baLineFit(Q) {   // total-least-squares line through points → point + unit direction
-  const n = Q.length, mx = Q.reduce((s, q) => s + q[0], 0) / n, my = Q.reduce((s, q) => s + q[1], 0) / n; let sxx = 0, syy = 0, sxy = 0;
-  Q.forEach(q => { const dx = q[0] - mx, dy = q[1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
-  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); return { p: [mx, my], u: [Math.cos(th), Math.sin(th)] };
+const AA = { routes: [], zones: [], res: null, sel: 0, zoneType: 'nogo' };
+const AA_COL = ['#e53935', '#1e88e5', '#43a047', '#8e24aa', '#fb8c00', '#00897b', '#6d4c41', '#3949ab'];
+const AA_ZT = { nogo: { lbl: 'No-go', col: '#d50000', rx: /no.?go|forbid|protect|exclu|prohib|ممنوع/i }, avoid: { lbl: 'Avoid', col: '#ff9100', rx: /avoid|caution|wadi|utilit|pipe|cable|تجنب/i }, prefer: { lbl: 'Prefer', col: '#00c853', rx: /prefer|corridor|reserve|مفضل/i } };
+const aaSave = () => { try { localStorage.setItem('xsec_aa', JSON.stringify({ routes: AA.routes, zones: AA.zones })); } catch (e) { } };
+try { const d = JSON.parse(localStorage.getItem('xsec_aa') || '{}'); AA.routes = d.routes || []; AA.zones = d.zones || []; } catch (e) { }
+const aaNextCol = () => AA_COL.find(c => !AA.routes.some(r => r.col === c)) || AA_COL[AA.routes.length % AA_COL.length];
+function aaAddRoute(ll, name, src) {
+  ll = ll.filter((p, i) => i === 0 || Math.abs(p[0] - ll[i - 1][0]) > 1e-10 || Math.abs(p[1] - ll[i - 1][1]) > 1e-10);
+  if (ll.length < 2) return status('A route needs at least 2 points.', 'warn');
+  ensureZone(ll[0][0], ll[0][1]);
+  let nm = name || `Route ${String.fromCharCode(65 + AA.routes.length % 26)}`; while (AA.routes.some(r => r.name === nm)) nm += '′';
+  AA.routes.push({ name: nm, ll, src: src || 'drawn', col: aaNextCol() }); AA.res = null; aaSave(); aaRender(); drawAll();
+  status(`${nm} added (${AA.routes.length} route${AA.routes.length > 1 ? 's' : ''} to compare).`, 'ok');
 }
-function baIntersect(l1, l2) { const d = l1.u[0] * l2.u[1] - l1.u[1] * l2.u[0]; if (Math.abs(d) < 1e-6) return null; const t = ((l2.p[0] - l1.p[0]) * l2.u[1] - (l2.p[1] - l1.p[1]) * l2.u[0]) / d; return [l1.p[0] + t * l1.u[0], l1.p[1] + t * l1.u[1]]; }
-// ---------- A. best-fit centreline ----------
-function baFitRun() {
-  const src = baSrcPts(); if (src.length < 4) return status('Load at least 4 points first.', 'warn');
-  busy(true, 'Fitting the best alignment…');
-  setTimeout(() => {
-    try {
-      const pts = src.map(p => p.E != null ? [p.E, p.N, p] : [...toU(p.lat, p.lon), p]), n = pts.length;
-      if (n > 6000) throw new Error('too many points (max. 6,000) – thin them first');
-      // 1. minimum spanning tree (Prim) and its longest path = the road's backbone
-      const inT = new Uint8Array(n), dist = new Float64Array(n).fill(Infinity), par = new Int32Array(n).fill(-1), adj = Array.from({ length: n }, () => []); dist[0] = 0;
-      for (let it = 0; it < n; it++) { let u = -1, bd = Infinity; for (let i = 0; i < n; i++) if (!inT[i] && dist[i] < bd) { bd = dist[i]; u = i; } inT[u] = 1; if (par[u] >= 0) { adj[u].push([par[u], bd]); adj[par[u]].push([u, bd]); }
-        for (let v = 0; v < n; v++) if (!inT[v]) { const d = Math.hypot(pts[u][0] - pts[v][0], pts[u][1] - pts[v][1]); if (d < dist[v]) { dist[v] = d; par[v] = u; } } }
-      const far = s => { const D = new Float64Array(n).fill(-1), P0 = new Int32Array(n).fill(-1), st = [s]; D[s] = 0; while (st.length) { const u = st.pop(); adj[u].forEach(([v, w]) => { if (D[v] < 0) { D[v] = D[u] + w; P0[v] = u; st.push(v); } }); } let m = s; for (let i = 0; i < n; i++) if (D[i] > D[m]) m = i; return { m, P0 }; };
-      const a = far(0).m, { m: b, P0 } = far(a); const path = []; for (let v = b; v >= 0; v = P0[v]) path.push([pts[v][0], pts[v][1]]);
-      // 2. station every point on the backbone and average across the road in bins
-      const cum0 = baCum(path), Lb = cum0[cum0.length - 1]; if (Lb < 5) throw new Error('the points are too close together to show a road');
-      const nn = []; for (let i = 0; i < Math.min(n, 400); i++) { let d = Infinity; for (let j = 0; j < n; j++) if (j !== i) d = Math.min(d, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])); nn.push(d); } nn.sort((x, y) => x - y);
-      const bin = +$('baBin').value || Math.max(3, Math.min(30, nn[Math.floor(nn.length / 2)] * 1.5, Lb / 20));
-      const edges = $('baKind').value === 'edges';
-      const at = (poly, cum, s, o) => { let i0 = 0; while (i0 < poly.length - 2 && cum[i0 + 1] < s) i0++; const A0 = poly[i0], B0 = poly[i0 + 1], L = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]) || 1, t = (s - cum[i0]) / L, ux = (B0[0] - A0[0]) / L, uy = (B0[1] - A0[1]) / L; return [A0[0] + ux * t * L + uy * o, A0[1] + uy * t * L - ux * o]; };
-      const smooth = C => C.map((p, i) => i === 0 || i === C.length - 1 ? p : [(C[i - 1][0] + 2 * p[0] + C[i + 1][0]) / 4, (C[i - 1][1] + 2 * p[1] + C[i + 1][1]) / 4]);
-      const binned = (base, cum, bw, how) => { const bins = new Map(); pts.forEach(p => { const q = baProject(base, cum, p[0], p[1]); const k = Math.round(q.s / bw); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(q); });
-        return [...bins.entries()].sort((x, y) => x[0] - y[0]).map(([k, arr]) => { const s = arr.reduce((t, q) => t + q.s, 0) / arr.length, offs = arr.map(q => q.off); return at(base, cum, s, how === 'mid' ? (Math.max(...offs) + Math.min(...offs)) / 2 : offs.reduce((t, v) => t + v, 0) / offs.length); }); };
-      let Cs;
-      if (!edges) Cs = smooth(binned(path, cum0, bin, 'mean'));
-      else {
-        // pass 1: rough centre from wide bins that always hold both edges; pass 2: each edge averaged separately, centre = middle
-        const C1 = smooth(smooth(binned(path, cum0, Math.max(bin * 3, 25), 'mid'))), c1 = baCum(C1), L1 = c1[c1.length - 1];
-        const side = { l: [], r: [] }; pts.forEach(p => { const q = baProject(C1, c1, p[0], p[1]); (q.off < 0 ? side.l : side.r).push([q.s, q.off]); }); side.l.sort((x, y) => x[0] - y[0]); side.r.sort((x, y) => x[0] - y[0]);
-        const offAt = (arr, s) => { const w = arr.filter(q => Math.abs(q[0] - s) <= bin); if (w.length) return w.reduce((t, q) => t + q[1], 0) / w.length; let a = null, z = null; for (const q of arr) { if (q[0] <= s) a = q; else { z = q; break; } } if (a && z) return a[1] + (z[1] - a[1]) * (s - a[0]) / (z[0] - a[0]); return (a || z || [0, 0])[1]; };
-        if (!side.l.length || !side.r.length) throw new Error('the points are not on both sides of the road – choose "On the centreline"');
-        Cs = []; for (let s = 0; s <= L1 + 1e-6; s += bin) Cs.push(at(C1, c1, Math.min(s, L1), (offAt(side.l, s) + offAt(side.r, s)) / 2)); if (L1 % bin > bin * 0.3) Cs.push(at(C1, c1, L1, (offAt(side.l, L1) + offAt(side.r, L1)) / 2));
-        Cs = smooth(Cs);
-      }
-      if (Cs.length < 2) throw new Error('not enough points along the road');
-      // 3. heading and curvature along the averaged centre → straight runs (tangents) and curve runs
-      const m = Cs.length, cumC = baCum(Cs), Lmin = +$('baTol').value || 30, Rdet = 3000, k = Math.max(1, Math.round(15 / bin));
-      const Hd = Cs.map((_, i) => { const a = Cs[Math.max(0, i - k)], q = Cs[Math.min(m - 1, i + k)]; return Math.atan2(q[1] - a[1], q[0] - a[0]); });
-      for (let i = 1; i < m; i++) { while (Hd[i] - Hd[i - 1] > Math.PI) Hd[i] -= 2 * Math.PI; while (Hd[i] - Hd[i - 1] < -Math.PI) Hd[i] += 2 * Math.PI; }
-      const kap = Cs.map((_, i) => { const a = Math.max(0, i - k), q = Math.min(m - 1, i + k); return q > a ? (Hd[q] - Hd[a]) / (cumC[q] - cumC[a] || 1) : 0; });
-      const runs = []; for (let i = 0; i < m; i++) { const st = Math.abs(kap[i]) < 1 / Rdet; if (runs.length && runs[runs.length - 1].st === st) runs[runs.length - 1].i1 = i; else runs.push({ st, i0: i, i1: i }); }
-      runs.forEach(r => { r.len = cumC[r.i1] - cumC[r.i0]; if (r.st && r.len < Lmin) r.st = false; });
-      const lineAt = i => ({ p: Cs[i].slice(), u: [Math.cos(Hd[i]), Math.sin(Hd[i])], i0: i, i1: i, virt: true });
-      let tans = runs.filter(r => r.st).map(r => { const t = Math.min(k, Math.floor((r.i1 - r.i0) / 4)); const Q = Cs.slice(r.i0 + t, r.i1 - t + 1); const l = baLineFit(Q.length >= 2 ? Q : Cs.slice(r.i0, r.i1 + 1)); const dir = [Cs[r.i1][0] - Cs[r.i0][0], Cs[r.i1][1] - Cs[r.i0][1]]; if (l.u[0] * dir[0] + l.u[1] * dir[1] < 0) l.u = [-l.u[0], -l.u[1]]; return { ...l, i0: r.i0, i1: r.i1 }; });
-      if (!tans.length || cumC[tans[0].i0] > Lmin) tans.unshift(lineAt(0)); else tans[0].i0 = 0;
-      if (cumC[m - 1] - cumC[tans[tans.length - 1].i1] > Lmin) tans.push(lineAt(m - 1)); else tans[tans.length - 1].i1 = m - 1;
-      // S-curves with no straight between: add a tangent at the change of bend direction
-      for (let t = 0; t < tans.length - 1; t++) { const a = tans[t].i1, z = tans[t + 1].i0; for (let i = a + 1; i < z; i++) if (kap[i - 1] * kap[i] < 0 && Math.abs(kap[i - 1] - kap[i]) > 2 / Rdet) { tans.splice(t + 1, 0, lineAt(i)); break; } }
-      for (let t = 0; t < tans.length - 1;) { const a = tans[t], z = tans[t + 1]; if (a.u[0] * z.u[0] + a.u[1] * z.u[1] > Math.cos(1.0 * Math.PI / 180)) { const l = baLineFit(Cs.slice(a.i0, z.i1 + 1)); const dir = [Cs[z.i1][0] - Cs[a.i0][0], Cs[z.i1][1] - Cs[a.i0][1]]; if (l.u[0] * dir[0] + l.u[1] * dir[1] < 0) l.u = [-l.u[0], -l.u[1]]; tans.splice(t, 2, { ...l, i0: a.i0, i1: z.i1 }); } else t++; }
-      const proj = (l, p) => { const t = (p[0] - l.p[0]) * l.u[0] + (p[1] - l.p[1]) * l.u[1]; return [l.p[0] + t * l.u[0], l.p[1] + t * l.u[1]]; };
-      let PI = [proj(tans[0], Cs[0])], zone = [null];
-      for (let t = 0; t < tans.length - 1; t++) { const X = baIntersect(tans[t], tans[t + 1]); const cosD = tans[t].u[0] * tans[t + 1].u[0] + tans[t].u[1] * tans[t + 1].u[1]; if (X && cosD < Math.cos(0.3 * Math.PI / 180) && cosD > -0.5) { PI.push(X); zone.push([tans[t].i1, tans[t + 1].i0]); } }
-      PI.push(proj(tans[tans.length - 1], Cs[m - 1])); zone.push(null);
-      // 4. radius at every PI: the arc that follows the shots on that bend best
-      const Rmin = +$('baRmin').value || 10, cand = []; for (let R = Rmin; R <= 20000; R *= 1.03) cand.push(Math.round(R));
-      const radii = new Array(PI.length).fill(0);
-      for (let i = 1; i < PI.length - 1; i++) {
-        const A0 = [(PI[i - 1][0] + PI[i][0]) / 2, (PI[i - 1][1] + PI[i][1]) / 2], B0 = [(PI[i][0] + PI[i + 1][0]) / 2, (PI[i][1] + PI[i + 1][1]) / 2], loc = [i === 1 ? PI[0] : A0, PI[i], i === PI.length - 2 ? PI[PI.length - 1] : B0];
-        const [z0, z1] = zone[i], near = Cs.slice(Math.max(0, z0 - k), Math.min(m, z1 + k + 1));
-        let best = { e: Infinity, R: Rmin };
-        cand.forEach(R => { const ali = G.buildAli(loc, [0, R, 0], R); if (ali.curves[0] && ali.curves[0].reduced) return; const poly = baAliPoly(ali, 1), cp = baCum(poly); let s2 = 0, n2 = 0; near.forEach(p => { const q = baProject(poly, cp, p[0], p[1]); s2 += q.d * q.d; n2++; }); const e = n2 ? Math.sqrt(s2 / n2) : Infinity; if (e < best.e - 1e-6) best = { e, R }; });
-        radii[i] = best.R;
-      }
-      const ali = G.buildAli(PI, radii, Rmin), poly = baAliPoly(ali, 0.5), cp = baCum(poly);
-      const res = pts.map(p => { const q = baProject(poly, cp, p[0], p[1]); return { p: p[2], E: p[0], N: p[1], ch: q.s, off: q.off, d: q.d }; });
-      const cen = res.map(r => edges ? null : r.off).filter(v => v != null), rms = edges ? null : Math.sqrt(cen.reduce((t, v) => t + v * v, 0) / cen.length), mx = edges ? null : Math.max(...cen.map(Math.abs));
-      const L0 = res.filter(r => r.off < 0).map(r => -r.off).sort((x, y) => x - y), R0 = res.filter(r => r.off > 0).map(r => r.off).sort((x, y) => x - y), med = a => a.length ? a[Math.floor(a.length / 2)] : 0;
-      const cRms = Math.sqrt(Cs.reduce((t, p) => { const q = baProject(poly, cp, p[0], p[1]); return t + q.d * q.d; }, 0) / Cs.length);
-      BA.fit = { PI, radii: ali.Rs.map((r, i) => i > 0 && i < PI.length - 1 ? +r.toFixed(1) : 0), ali, res, rms, mx, cRms, edges, wL: med(L0), wR: med(R0), bin, tol: Lmin, n };
-      baFitRender(); drawAll();
-      status(`Best-fit alignment: ${PI.length} PIs (${PI.length - 2} curves), length ${fmt(ali.L, 1)} m · ${edges ? `road width ≈ ${(med(L0) + med(R0)).toFixed(2)} m` : `RMS ${rms.toFixed(3)} m, max ${mx.toFixed(3)} m from the shots`}. Press ✓ Use this alignment.`, 'ok');
-    } catch (e) { status('Fit failed: ' + e.message, 'err'); console.error(e); }
-    busy(false); baInfo();
-  }, 30);
+function aaAddZone(ll, type, name) {
+  if (ll.length < 3) return status('A zone needs at least 3 corners.', 'warn');
+  const n = AA.zones.filter(z => z.type === type).length + 1;
+  AA.zones.push({ type, name: name || `${AA_ZT[type].lbl} ${n}`, ll }); AA.res = null; aaSave(); aaRender(); drawAll();
+  status(`${AA_ZT[type].lbl} zone added.`, 'ok');
 }
-function baFitRender() {
-  const F = BA.fit; if (!F) { $('baFitRes').innerHTML = ''; return; }
-  const rows = F.PI.map((p, i) => { const [x, y] = TX(p[0], p[1]), c = F.ali.curves.find(q => q.pi === i); return `<tr><td>${i === 0 ? 'Start' : i === F.PI.length - 1 ? 'End' : 'PI' + i}</td><td>${x.toFixed(3)}</td><td>${y.toFixed(3)}</td><td>${c ? G.dms(Math.abs(c.delta) * 180 / Math.PI) + (c.delta > 0 ? ' L' : ' R') : ''}</td><td>${c ? fmt(c.R, 1) + (c.reduced ? ' ⚠' : '') : ''}</td></tr>`; }).join('');
-  $('baFitRes').innerHTML = `<div class="cfbig"><div class="n"><small>LENGTH</small><b>${fmt(F.ali.L, 1)}</b><span>m</span></div><div class="f"><small>CURVES</small><b>${F.ali.curves.length}</b></div><div class="c" style="background:#2e7d32"><small>${F.edges ? 'ROAD WIDTH ≈' : 'RMS FIT'}</small><b>${F.edges ? (F.wL + F.wR).toFixed(2) : F.rms.toFixed(3)}</b><span>m</span></div></div>
-    <div class="hint">${F.n} points · averaged every ${F.bin.toFixed(1)} m · straights at least ${F.tol} m long${F.edges ? ` · left edge ≈ ${F.wL.toFixed(2)} m, right edge ≈ ${F.wR.toFixed(2)} m from the fitted CL` : ` · largest distance from a shot ${F.mx.toFixed(3)} m`} · centre line follows the averaged path within ${F.cRms.toFixed(3)} m RMS.</div>
-    <table class="cftbl"><tr><td><b>Point</b></td><td><b>Easting</b></td><td><b>Northing</b></td><td><b>Deflection</b></td><td><b>Radius</b></td></tr>${rows}</table>`;
+
+// ---------- surface ----------
+async function aaSurface(bb) {
+  const src = $('aaGnd').value, inBB = p => p.E >= bb.x0 && p.E <= bb.x1 && p.N >= bb.y0 && p.N <= bb.y1;
+  const pts = a => a.filter(p => isFinite(p.E) && isFinite(p.N) && isFinite(p.z)).map(p => [p.E, p.N, p.z]);
+  if (src === 'cfogl' || src === 'cffin') {
+    const a = pts(src === 'cfogl' ? CF.ogl : CF.fin); if (a.length < 3) throw new Error(`no ${src === 'cfogl' ? 'OGL' : 'final surface'} points in the Cut & fill tab`);
+    return { surf: tinFrom(a, bb), note: src === 'cfogl' ? 'Cut & fill – OGL points' : 'Cut & fill – final surface points' };
+  }
+  if ((src === 'tin' || src === 'auto') && S.survey.length >= 3 && (src === 'tin' || S.survey.some(inBB))) return { surf: tinFrom(S.survey.map(p => [p.E, p.N, p.z]), bb), note: 'survey points (TIN)' };
+  if ((src === 'tif' || src === 'auto') && useTif(src === 'tif' ? 'tif' : 'auto', bb)) return { surf: tifSurface(bb), note: 'GeoTIFF' };
+  if (src === 'tin' || src === 'tif') throw new Error(src === 'tin' ? 'no survey points loaded' : 'no GeoTIFF covers these routes');
+  return { surf: await demSurface(bb), note: 'free global DEM (~30 m)' };
 }
-function baUseFit() {
-  const F = BA.fit; if (!F) return;
-  setCentreline(F.PI.map(p => toLL(p[0], p[1])), 'Best-fit alignment'); RD.radii = F.radii.slice();
-  status(`Best-fit alignment set as the centreline with the fitted radii (${F.radii.filter(r => r > 0).map(r => fmt(r, 0)).join(', ') || 'no curves'} m) – press ▶ Run road study.`, 'ok'); baInfo();
+
+// ---------- design of one route (same rules as the road study) ----------
+function aaDesign(r, surf, c, maxDepth) {
+  const P = r.ll.map(p => toU(p[0], p[1])), ali = G.buildAli(P, [], c.Rdef), L = ali.L, sp = SPEED[c.speed] || SPEED[80];
+  const gp = []; for (let ch = 0; ch <= L + 1e-9; ch += Math.max(L / 800, 1)) { const q = G.ptAt(ali, Math.min(ch, L)); gp.push({ ch: Math.min(ch, L), z: G.sample(surf, q.E, q.N) }); }
+  const okG = gp.filter(p => p.z === p.z); if (okG.length < gp.length * 0.9) return { r, ali, L, err: 'the ground source does not cover this route' };
+  const gAvg = (ch, h) => { let s = 0, n = 0; for (const p of okG) if (p.ch >= ch - h && p.ch <= ch + h) { s += p.z; n++; } if (n) return s / n; return okG.reduce((b, p) => Math.abs(p.ch - ch) < Math.abs(b.ch - ch) ? p : b).z; };
+  // grade line: high ground in each stretch + min fill, raised (never lowered) where the grade would pass the maximum
+  const step = Math.max(50, Math.min(200, L / 12)), n = Math.max(1, Math.round(L / step)), V = [], h = L / n / 2;
+  const gMax = (ch, hw) => { let m = -Infinity; for (const p of okG) if (p.ch >= ch - hw && p.ch <= ch + hw && p.z > m) m = p.z; return m > -Infinity ? m : gAvg(ch, hw); };
+  for (let k = 0; k <= n; k++) { const ch = L * k / n; V.push({ ch, z: gMax(ch, h) + c.minFill }); }
+  for (let it = 0; it < 3; it++) {
+    for (let k = 1; k <= n; k++) { const d = V[k].ch - V[k - 1].ch; if (V[k].z < V[k - 1].z - c.gmax * d) V[k].z = V[k - 1].z - c.gmax * d; }
+    for (let k = n; k >= 1; k--) { const d = V[k].ch - V[k - 1].ch; if (V[k - 1].z < V[k].z - c.gmax * d) V[k - 1].z = V[k].z - c.gmax * d; }
+  }
+  // vertical curves (K)
+  const vc = []; for (let j = 0; j < V.length; j++) {
+    if (j === 0 || j === V.length - 1) { V[j].Le = 0; continue; }
+    const gi = (V[j].z - V[j - 1].z) / (V[j].ch - V[j - 1].ch), go = (V[j + 1].z - V[j].z) / (V[j + 1].ch - V[j].ch), A = (go - gi) * 100, Kmin = A < 0 ? sp.Kc : sp.Ks;
+    const want = Math.abs(A) < 0.2 ? 0 : Math.max(Kmin * Math.abs(A), 0.6 * c.speed), lim = 0.95 * Math.min(V[j].ch - V[j - 1].ch - (V[j - 1].Le || 0) / 2, (V[j + 1].ch - V[j].ch) * (j + 1 === V.length - 1 ? 1 : 0.5)) * 2;
+    V[j].Le = Math.max(0, Math.min(Math.round(want), lim > 0 ? lim : 0));
+    if (Math.abs(A) >= 0.2) vc.push({ ch: V[j].ch, A, K: V[j].Le / Math.abs(A), Kmin, crest: A < 0 });
+  }
+  const dzA = ch => G.vzAt(V, ch);
+  // sections and volumes
+  const st = [], sstep = Math.min(c.step, Math.max(10, L / 150)); for (let ch = 0; ch < L; ch += sstep) st.push(ch); st.push(L);
+  let cut = 0, fill = 0, prev = null, maxCut = 0, maxFill = 0, lowLen = 0, bad = 0;
+  st.forEach((ch, i) => {
+    const q = G.ptAt(ali, ch), rx = q.uy, ry = -q.ux, zd = dzA(ch), gcl = G.sample(surf, q.E, q.N);
+    const sec = G.section(zd, x => G.sample(surf, q.E + rx * x, q.N + ry * x), c, c.halfW); if (!sec.ok) bad++;
+    if (prev) { const d = ch - prev.ch; cut += (prev.cut + sec.cut) / 2 * d; fill += (prev.fill + sec.fill) / 2 * d; }
+    const dep = zd - gcl; if (dep === dep) { maxFill = Math.max(maxFill, dep); maxCut = Math.max(maxCut, -dep); if (dep < c.minFill - 0.01 && i) lowLen += ch - st[i - 1]; }
+    prev = { ch, cut: sec.cut, fill: sec.fill };
+  });
+  // terrain grade over 50 m (what the ground asks for)
+  let tg = 0; for (let i = 0; i < okG.length; i++) { const j = okG.findIndex((p, k) => k > i && p.ch - okG[i].ch >= 50); if (j < 0) break; tg = Math.max(tg, Math.abs(okG[j].z - okG[i].z) / (okG[j].ch - okG[i].ch)); }
+  const grades = []; for (let j = 0; j < V.length - 1; j++) grades.push((V[j + 1].z - V[j].z) / (V[j + 1].ch - V[j].ch));
+  // zones crossed
+  const zl = { nogo: 0, avoid: 0, prefer: 0 }, zn = { nogo: new Set(), avoid: new Set(), prefer: new Set() }, zU = AA.zones.map(z => ({ z, U: z.ll.map(p => toU(p[0], p[1])) }));
+  if (zU.length) for (let ch = 0; ch < L; ch += 2) { const q = G.ptAt(ali, ch + 1); zU.forEach(({ z, U }) => { if (G.inPoly(q.E, q.N, U)) { zl[z.type] += Math.min(2, L - ch); zn[z.type].add(z.name); } }); }
+  const minR = ali.curves.length ? Math.min(...ali.curves.map(k => k.R)) : Infinity;
+  const ck = [];
+  const add = (k, name, val, txt) => ck.push({ k, name, val, txt });
+  // 1 max grade
+  const dmax = Math.max(maxCut, maxFill);
+  if (tg <= c.gmax + 1e-9) add('ok', 'Max grade', `${fmt(Math.max(...grades.map(Math.abs)) * 100, 2)} %`, `Ground grade ≤ ${fmt(c.gmax * 100, 1)} % all along.`);
+  else add(dmax > maxDepth ? 'err' : 'warn', 'Max grade', `${fmt(Math.max(...grades.map(Math.abs)) * 100, 2)} %`, `Ground reaches ${fmt(tg * 100, 1)} % over 50 m; holding ${fmt(c.gmax * 100, 1)} % needs up to ${fmt(dmax, 2)} m of ${maxCut > maxFill ? 'cut' : 'fill'}${dmax > maxDepth ? ` – more than the ${fmt(maxDepth, 1)} m limit` : ''}.`);
+  // 2 min radius
+  const Rneed = sp.R, sub = ali.curves.filter(k => k.R < Rneed - 0.5);
+  add(sub.length ? 'err' : 'ok', 'Min radius', ali.curves.length ? `${fmt(minR, 0)} m` : 'straight', sub.length ? `${sub.length} bend(s) below R ${Rneed} m for ${c.speed} km/h (smallest ${fmt(minR, 0)} m – bends too close together or too sharp).` : ali.curves.length ? `All ${ali.curves.length} curves ≥ R ${Rneed} m.` : 'No horizontal curves.');
+  // 3 vertical curves / sight
+  const lowK = vc.filter(v => v.K < v.Kmin - 0.05);
+  add(lowK.length ? 'err' : 'ok', 'Vertical curves (K)', vc.length ? `min K ${fmt(Math.min(...vc.map(v => v.K)), 1)}` : 'none', lowK.length ? `${lowK.length} ${lowK.some(v => v.crest) ? 'crest' : 'sag'} curve(s) shorter than K ${lowK[0].Kmin} needs (sight distance) – grade changes too close together.` : `All vertical curves meet K (crest ${sp.Kc}, sag ${sp.Ks}).`);
+  // 4 min fill / cover
+  const pLow = L ? lowLen / L * 100 : 0;
+  add(pLow > 20 ? 'err' : pLow > 0.5 ? 'warn' : 'ok', 'Min fill height', `${fmt(pLow, 0)} % below`, pLow > 0.5 ? `${fmt(lowLen, 0)} m (${fmt(pLow, 0)} %) is less than ${fmt(c.minFill, 2)} m above ground${pLow > 20 ? ' – too much of the road in cut / low for drainage' : ''}.` : `Road at least ${fmt(c.minFill, 2)} m above ground everywhere.`);
+  // zones
+  if (zl.nogo > 0) add('err', 'No-go zones', `${fmt(zl.nogo, 0)} m inside`, `Crosses ${[...zn.nogo].join(', ')}.`);
+  if (zl.avoid > 0) add('warn', 'Avoid zones', `${fmt(zl.avoid, 0)} m inside`, `Passes through ${[...zn.avoid].join(', ')}.`);
+  if (zl.prefer > 0) add('ok', 'Preferred corridor', `${fmt(zl.prefer / L * 100, 0)} % inside`, `${fmt(zl.prefer, 0)} m inside ${[...zn.prefer].join(', ')}.`);
+  if (bad) add('warn', 'Sections', `${bad} incomplete`, `${bad} cross section(s) run past the ground data or the ${c.halfW} m half-width.`);
+  const status = ck.some(x => x.k === 'err') ? 'fail' : ck.some(x => x.k === 'warn') ? 'warn' : 'pass';
+  return { r, ali, L, V, gp: okG, dzA, vc, cut, fill, maxCut, maxFill, tg, gmaxUsed: Math.max(...grades.map(Math.abs)), minR, nCurves: ali.curves.length, pLow, zl, ck, status };
 }
-function baCSV() {
-  const F = BA.fit; if (!F) return; const L0 = ['Point,Easting,Northing,Chainage,Offset (+R / -L)'];
-  F.res.slice().sort((a, b) => a.ch - b.ch).forEach(r => { const [x, y] = TX(r.E, r.N); L0.push([`"${String((r.p && r.p.id) || '').replace(/"/g, '')}"`, x.toFixed(3), y.toFixed(3), fmtCh(r.ch), r.off.toFixed(3)].join(',')); });
-  download(new Blob(['﻿' + L0.join('\r\n')], { type: 'text/csv' }), 'best_fit_offsets.csv');
-}
-// ---------- B. route search over the ground ----------
-function baParseXY(s) { const n = String(s).split(/[\s,;]+/).map(Number).filter(isFinite); if (n.length < 2) return null; const ll = Math.abs(n[0]) <= 90 && Math.abs(n[1]) <= 180 ? [n[0], n[1]] : fromProj(n[0], n[1]); return toU(ll[0], ll[1]); }
-function baShowSE() { const f = q => { if (!q) return ''; const [x, y] = TX(q[0], q[1]); return `${x.toFixed(2)}, ${y.toFixed(2)}`; }; if (BA.S) $('baStart').value = f(BA.S); if (BA.E) $('baEnd').value = f(BA.E); }
-function baHeap() { const a = [], p = []; return { push(k, v) { a.push(k); p.push(v); let i = a.length - 1; while (i) { const j = (i - 1) >> 1; if (p[j] <= p[i]) break; [a[i], a[j]] = [a[j], a[i]]; [p[i], p[j]] = [p[j], p[i]]; i = j; } }, pop() { const k = a[0], v = p[0], lk = a.pop(), lv = p.pop(); if (a.length) { a[0] = lk; p[0] = lv; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < a.length && p[l] < p[m]) m = l; if (r < a.length && p[r] < p[m]) m = r; if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; [p[i], p[m]] = [p[m], p[i]]; i = m; } } return [k, v]; }, get size() { return a.length; } }; }
-async function baRoute() {
-  const S0 = baParseXY($('baStart').value) || BA.S, E0 = baParseXY($('baEnd').value) || BA.E;
-  if (!S0 || !E0) return status('Give the start and end points (type E, N or click them on the map).', 'warn');
-  BA.S = S0; BA.E = E0; const D = Math.hypot(E0[0] - S0[0], E0[1] - S0[1]); if (D < 20) return status('Start and end are too close.', 'warn');
-  const c = readCrit(), gm = (+$('baGmax').value || c.gmax * 100) / 100, det = 1 + (+$('baDet').value || 40) / 100, half = D * Math.sqrt(det * det - 1) / 2 + 20;
-  const ux = (E0[0] - S0[0]) / D, uy = (E0[1] - S0[1]) / D, mx = (S0[0] + E0[0]) / 2, my = (S0[1] + E0[1]) / 2;
-  const corners = [[-D * det / 2 - 20, -half], [D * det / 2 + 20, -half], [D * det / 2 + 20, half], [-D * det / 2 - 20, half]].map(([a, b]) => [mx + ux * a - uy * b, my + uy * a + ux * b]);
-  const bb = { x0: Math.min(...corners.map(q => q[0])), x1: Math.max(...corners.map(q => q[0])), y0: Math.min(...corners.map(q => q[1])), y1: Math.max(...corners.map(q => q[1])) };
+
+async function aaRun() {
+  if (AA.routes.length < 1) return status('Add at least one route (draw it, use the centreline, a Vector map road or a KML).', 'warn');
+  const c = readCrit(), maxDepth = Math.max(0.5, +$('aaDepth').value || 5);
+  const U = AA.routes.flatMap(r => r.ll.map(p => toU(p[0], p[1]))), pad = c.halfW + 30;
+  const bb = { x0: Math.min(...U.map(p => p[0])) - pad, x1: Math.max(...U.map(p => p[0])) + pad, y0: Math.min(...U.map(p => p[1])) - pad, y1: Math.max(...U.map(p => p[1])) + pad };
   busy(true, 'Reading the ground surface…');
   try {
-    const src = $('baGnd').value; let surf, note;
-    if ((src === 'tin' || src === 'auto') && S.survey.length >= 3 && (src === 'tin' || S.survey.some(p => p.E >= bb.x0 && p.E <= bb.x1 && p.N >= bb.y0 && p.N <= bb.y1))) { surf = tinFrom(S.survey.map(p => [p.E, p.N, p.z]), bb); note = 'survey points (TIN)'; }
-    else if ((src === 'tif' || src === 'auto') && useTif(src === 'tif' ? 'tif' : 'auto', bb)) { surf = tifSurface(bb); note = 'GeoTIFF'; }
-    else if (src === 'tin' || src === 'tif') throw new Error(src === 'tin' ? 'no survey points loaded' : 'no GeoTIFF loaded for this area');
-    else { surf = await demSurface(bb); note = 'free global DEM (~30 m)'; }
-    busy(true, 'Searching routes…'); await new Promise(r => setTimeout(r, 20));
-    const cell = Math.max(+$('baCell').value || 0, surf.cell, D / 300), g = G.makeGrid(bb, cell), Z = g.z;
-    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) { const x = g.x0 + i * cell, y = g.y0 + j * cell, inE = Math.hypot(x - S0[0], y - S0[1]) + Math.hypot(x - E0[0], y - E0[1]) <= D * det + 2 * cell; Z[j * g.nx + i] = inE ? G.sample(surf, x, y) : NaN; }
-    const node = q => [Math.round((q[0] - g.x0) / cell), Math.round((q[1] - g.y0) / cell)], [si, sj] = node(S0), [ei, ej] = node(E0), sK = sj * g.nx + si, eK = ej * g.nx + ei;
-    if (!(Z[sK] === Z[sK]) || !(Z[eK] === Z[eK])) throw new Error('no ground levels at the start or end point – check the ground source covers both');
-    const MV = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
-    const prof = [{ name: 'Shortest', a: 0, b: 0, col: '#546e7a' }, { name: 'Balanced', a: 0.6, b: 10, col: '#F2A516' }, { name: 'Flattest', a: 2.5, b: 45, col: '#2e7d32' }];
-    const routes = [];
-    for (const pr of prof) {
-      const N = g.nx * g.ny, cost = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), H = baHeap(), hD = k => Math.hypot((k % g.nx - ei), (Math.floor(k / g.nx) - ej)) * cell;
-      cost[sK] = 0; H.push(sK, hD(sK));
-      while (H.size) { const [k] = H.pop(); if (done[k]) continue; done[k] = 1; if (k === eK) break; const i = k % g.nx, j = (k - i) / g.nx;
-        for (const [di, dj] of MV) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= g.nx || j2 >= g.ny) continue; const k2 = j2 * g.nx + i2; if (done[k2] || !(Z[k2] === Z[k2])) continue;
-          const d = Math.hypot(di, dj) * cell, s = Math.abs(Z[k2] - Z[k]) / d, w = d * (1 + pr.a * (s / gm) ** 2) + (s > gm ? pr.b * d * (s - gm) / gm : 0), nc = cost[k] + w;
-          if (nc < cost[k2]) { cost[k2] = nc; from[k2] = k; H.push(k2, nc + hD(k2)); } } }
-      if (from[eK] < 0) throw new Error('no route found inside the search area – increase the max. detour');
-      const path = []; for (let k = eK; k >= 0; k = from[k]) { path.push([g.x0 + (k % g.nx) * cell, g.y0 + Math.floor(k / g.nx) * cell]); if (k === sK) break; } path.reverse(); path[0] = S0.slice(); path[path.length - 1] = E0.slice();
-      let P = baDP(path, Math.max(1.5 * cell, 2)).map(i => path[i]);
-      for (let r = 1; r < P.length - 1;) { const a = Math.atan2(P[r][1] - P[r - 1][1], P[r][0] - P[r - 1][0]), b = Math.atan2(P[r + 1][1] - P[r][1], P[r + 1][0] - P[r][0]); let dA = Math.abs(b - a); if (dA > Math.PI) dA = 2 * Math.PI - dA; if (dA < 2 * Math.PI / 180) P.splice(r, 1); else r++; }
-      const ali = G.buildAli(P, [], c.Rdef), ds = Math.max(1, cell / 2), gz = [];
-      for (let s = 0; s <= ali.L; s += ds) { const q = G.ptAt(ali, s); gz.push(G.sample(surf, q.E, q.N)); }
-      for (let i = 0; i < gz.length; i++) if (!(gz[i] === gz[i])) gz[i] = i ? gz[i - 1] : gz.find(v => v === v);
-      const fw = gz.slice(), bw = gz.slice(), st = gm * ds; for (let i = 1; i < gz.length; i++) fw[i] = Math.min(Math.max(gz[i], fw[i - 1] - st), fw[i - 1] + st); for (let i = gz.length - 2; i >= 0; i--) bw[i] = Math.min(Math.max(gz[i], bw[i + 1] - st), bw[i + 1] + st);
-      const W = c.cw + 2 * (c.type === 'urban' ? c.fp : c.sh); let cut = 0, fill = 0, gmaxT = 0, gsum = 0, gn = 0; const win = Math.max(1, Math.round(20 / ds));
-      for (let i = 0; i < gz.length; i++) { const zd = (fw[i] + bw[i]) / 2, dz = zd - gz[i]; if (dz > 0) fill += dz * W * ds; else cut -= dz * W * ds; if (i + win < gz.length) { const s = Math.abs(gz[i + win] - gz[i]) / (win * ds); gmaxT = Math.max(gmaxT, s); gsum += s; gn++; } }
-      routes.push({ ...pr, P, ali, L: ali.L, cut, fill, gmaxT, gavg: gn ? gsum / gn : 0, nC: ali.curves.length, Rmin: ali.curves.length ? Math.min(...ali.curves.map(q => q.R)) : 0 });
+    const { surf, note } = await aaSurface(bb);
+    const out = [];
+    for (const r of AA.routes) { busy(true, `Designing ${r.name}…`); await new Promise(z => setTimeout(z, 15)); out.push(aaDesign(r, surf, c, maxDepth)); }
+    const ok = out.filter(x => !x.err && x.status !== 'fail').sort((a, b) => a.L - b.L); ok.forEach((x, i) => x.rank = i + 1);
+    AA.res = { list: out, note, crit: c, maxDepth, when: new Date() }; AA.sel = Math.max(0, out.indexOf(ok[0]));
+    busy(false); aaRender(); drawAll();
+    status(ok.length ? `Best route: ${ok[0].r.name} – passes the standards and is the shortest (${fmt(ok[0].L, 0)} m). Ground: ${note}.` : `No route meets all the standards – see the red checks. Ground: ${note}.`, ok.length ? 'ok' : 'warn');
+  } catch (e) { busy(false); status('Analysis failed: ' + (e && e.message || e), 'err'); }
+}
+
+// ---------- panel ----------
+const AA_ST = { pass: ['✓ Pass', '#2e7d32'], warn: ['⚠ Pass with notes', '#9a6700'], fail: ['✗ Fails', '#b3261e'] };
+function aaRender() {
+  const rl = $('aaRoutes'); if (!rl) return;
+  rl.innerHTML = AA.routes.length ? AA.routes.map((r, i) => `<div class="aarow"><i style="background:${r.col}"></i><input value="${esc(r.name)}" data-i="${i}" class="aaNm"><span class="hint">${r.src}</span><button class="aaX" data-i="${i}" title="Remove">✕</button></div>`).join('') : '<div class="hint">No routes yet.</div>';
+  $('aaZones').innerHTML = AA.zones.length ? AA.zones.map((z, i) => `<div class="aarow"><i style="background:${AA_ZT[z.type].col}"></i><span><b>${AA_ZT[z.type].lbl}</b> · ${esc(z.name)}</span><button class="aaZX" data-i="${i}" title="Remove">✕</button></div>`).join('') : '<div class="hint">No zones (optional).</div>';
+  rl.querySelectorAll('.aaNm').forEach(e => e.onchange = () => { AA.routes[+e.dataset.i].name = e.value.trim() || AA.routes[+e.dataset.i].name; aaSave(); });
+  rl.querySelectorAll('.aaX').forEach(e => e.onclick = () => { AA.routes.splice(+e.dataset.i, 1); AA.res = null; aaSave(); aaRender(); drawAll(); });
+  $('aaZones').querySelectorAll('.aaZX').forEach(e => e.onclick = () => { AA.zones.splice(+e.dataset.i, 1); AA.res = null; aaSave(); aaRender(); drawAll(); });
+  $('aaGo').disabled = !AA.routes.length;
+  const R = AA.res, box = $('aaRes'); ['aaPDF', 'aaXLSX', 'aaDXF', 'aaKML'].forEach(id => $(id).disabled = !R);
+  if (!R) { box.innerHTML = ''; return; }
+  const L = R.list, names = ['Max grade', 'Min radius', 'Vertical curves (K)', 'Min fill height'];
+  const cell = (x, n) => { const k = x.ck && x.ck.find(q => q.name === n); return k ? `<td class="aa${k.k}" title="${esc(k.txt)}">${esc(k.val)}</td>` : '<td>–</td>'; };
+  const zcell = x => { if (!x.ck) return '<td>–</td>'; const z = x.ck.filter(q => /zone|corridor/i.test(q.name)); return z.length ? `<td class="aa${z.some(q => q.k === 'err') ? 'err' : z.some(q => q.k === 'warn') ? 'warn' : 'ok'}" title="${esc(z.map(q => q.txt).join(' '))}">${z.map(q => q.name.split(' ')[0] + ' ' + q.val).join('<br>')}</td>` : '<td class="aaok">clear</td>'; };
+  box.innerHTML = `<div class="tblwrap"><table class="cftbl aatbl"><tr><th>#</th><th>Route</th><th>Result</th><th>Length</th><th>Max grade</th><th>Min R</th><th>K</th><th>Low fill</th><th>Zones</th><th>Cut / fill m³</th></tr>${L.map((x, i) => x.err ? `<tr><td></td><td><i class="aasw" style="background:${x.r.col}"></i>${esc(x.r.name)}</td><td colspan="8" class="aaerr">${esc(x.err)}</td></tr>` :
+    `<tr class="${i === AA.sel ? 'aasel' : ''}" data-i="${i}"><td><b>${x.rank || ''}</b></td><td><i class="aasw" style="background:${x.r.col}"></i>${esc(x.r.name)}</td><td style="color:${AA_ST[x.status][1]};font-weight:600">${AA_ST[x.status][0]}</td><td>${fmt(x.L, 0)} m</td>${names.map(n => cell(x, n)).join('')}${zcell(x)}<td>${fmt(x.cut, 0)} / ${fmt(x.fill, 0)}</td></tr>`).join('')}</table></div>
+    <div class="hint">Ranked: routes that meet every standard, shortest first. Ground: ${esc(R.note)} · ${R.crit.speed} km/h · max grade ${fmt(R.crit.gmax * 100, 1)} % · max cut/fill ${fmt(R.maxDepth, 1)} m. Hover a cell for details; click a row to see its profile.</div>
+    <canvas id="aaProf" style="width:100%;height:170px;margin-top:6px;border:1px solid var(--line);border-radius:8px"></canvas>
+    <ul class="slck" id="aaCk"></ul>
+    <div class="btns"><button class="btn amber" id="aaUse">✓ Use selected route in Road study</button></div>`;
+  box.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => { AA.sel = +tr.dataset.i; aaRender(); drawAll(); });
+  $('aaUse').onclick = aaUse; aaProfDraw();
+}
+function aaProfDraw() {
+  const x = AA.res && AA.res.list[AA.sel], cv = $('aaProf'); if (!cv || !x || x.err) return;
+  const W = cv.width = cv.clientWidth * 2 || 800, H = cv.height = 340, ctx = cv.getContext('2d'); aaProfPaint(ctx, x, W, H, 2);
+  $('aaCk').innerHTML = `<li><b>${esc(x.r.name)}</b> – ${fmt(x.L, 0)} m, ${x.nCurves} curve(s), cut ${fmt(x.cut, 0)} m³, fill ${fmt(x.fill, 0)} m³</li>` + x.ck.map(k => `<li class="${k.k}">${esc(k.name)}: ${esc(k.txt)}</li>`).join('');
+}
+function aaProfPaint(ctx, x, W, H, s) {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const zs = x.gp.map(p => p.z).concat(x.V.map(v => v.z)); let z0 = Math.min(...zs), z1 = Math.max(...zs); const pd = Math.max((z1 - z0) * 0.12, 0.5); z0 -= pd; z1 += pd;
+  const m = { l: 46 * s, r: 10 * s, t: 10 * s, b: 18 * s }, X = c => m.l + c / x.L * (W - m.l - m.r), Y = z => H - m.b - (z - z0) / (z1 - z0) * (H - m.t - m.b);
+  ctx.font = `${10 * s}px Inter,Arial`; ctx.fillStyle = '#66737f'; ctx.strokeStyle = '#eceff1'; ctx.lineWidth = 1;
+  const ys = G.niceStep((z1 - z0) / 4), xs = G.niceStep(x.L / 6); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let z = Math.ceil(z0 / ys) * ys; z <= z1; z += ys) { ctx.beginPath(); ctx.moveTo(m.l, Y(z)); ctx.lineTo(W - m.r, Y(z)); ctx.stroke(); ctx.fillText(+z.toFixed(2), m.l - 4 * s, Y(z)); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let c = 0; c <= x.L + 1e-6; c += xs) ctx.fillText(fmtCh0(c), X(c), H - m.b + 3 * s);
+  ctx.beginPath(); x.gp.forEach((p, i) => i ? ctx.lineTo(X(p.ch), Y(p.z)) : ctx.moveTo(X(p.ch), Y(p.z))); ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 1.5 * s; ctx.stroke();
+  ctx.beginPath(); for (let i = 0; i <= 400; i++) { const c = x.L * i / 400; i ? ctx.lineTo(X(c), Y(x.dzA(c))) : ctx.moveTo(X(c), Y(x.dzA(c))); } ctx.strokeStyle = x.r.col; ctx.lineWidth = 2.2 * s; ctx.stroke();
+  x.V.forEach(v => { ctx.fillStyle = '#0f2a3f'; ctx.beginPath(); ctx.arc(X(v.ch), Y(v.z), 2.5 * s, 0, 7); ctx.fill(); });
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#3e2f22'; ctx.font = `bold ${10 * s}px Inter,Arial`; ctx.fillText(`${x.r.name}: ground (brown) and design grade line`, m.l + 4 * s, m.t);
+}
+function aaUse() {
+  const x = AA.res && AA.res.list[AA.sel]; if (!x || x.err) return;
+  setCentreline(x.r.ll.map(p => p.slice()), x.r.name); status(`${x.r.name} is now the road study centreline – press ▶ Run road study for the full design.`, 'ok');
+}
+function aaDraw() {
+  if (!L.polyline) return;
+  AA.zones.forEach(z => L.polygon(z.ll, { color: AA_ZT[z.type].col, weight: 2, dashArray: z.type === 'prefer' ? '6 4' : null, fillOpacity: z.type === 'nogo' ? 0.25 : 0.12, interactive: false }).addTo(LG.road));
+  AA.routes.forEach((r, i) => { const sel = AA.res && AA.res.list[AA.sel] && AA.res.list[AA.sel].r === r, x = AA.res && AA.res.list.find(q => q.r === r);
+    const pts = x && x.ali ? baAliPoly(x.ali, 4).map(p => toLL(p[0], p[1])) : r.ll;
+    L.polyline(pts, { color: r.col, weight: sel ? 5 : 3, opacity: AA.res && !sel ? 0.6 : 0.95, dashArray: x && x.status === 'fail' ? '8 6' : null }).bindTooltip(`${esc(r.name)}${x && !x.err ? ` · ${fmt(x.L, 0)} m · ${AA_ST[x.status][0]}${x.rank ? ' · rank ' + x.rank : ''}` : ''}`).addTo(LG.road); });
+}
+
+// ---------- exports ----------
+const aaBase = () => (RD.name || 'routes').replace(/[^\w\-]+/g, '_') + '_route_comparison';
+function aaKML() {
+  const R = AA.res, kc = h => 'ff' + h.slice(5, 7) + h.slice(3, 5) + h.slice(1, 3), co = ll => ll.map(p => `${p[1].toFixed(8)},${p[0].toFixed(8)},0`).join(' ');
+  const rt = R.list.map(x => { const ll = x.ali ? baAliPoly(x.ali, 4).map(p => toLL(p[0], p[1])) : x.r.ll; return `<Placemark><name>${esc(x.r.name)}${x.rank ? ' (rank ' + x.rank + ')' : ''}</name><description>${x.err ? esc(x.err) : `${AA_ST[x.status][0]} · ${fmt(x.L, 0)} m · ${esc(x.ck.map(k => k.name + ': ' + k.val).join(' · '))}`}</description><Style><LineStyle><color>${kc(x.r.col)}</color><width>4</width></LineStyle></Style><LineString><tessellate>1</tessellate><coordinates>${co(ll)}</coordinates></LineString></Placemark>`; }).join('');
+  const zn = AA.zones.map(z => `<Placemark><name>${esc(AA_ZT[z.type].lbl + ' – ' + z.name)}</name><Style><LineStyle><color>${kc(AA_ZT[z.type].col)}</color><width>2</width></LineStyle><PolyStyle><color>40${kc(AA_ZT[z.type].col).slice(2)}</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>${co(z.ll.concat([z.ll[0]]))}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`).join('');
+  download(new Blob([`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Route comparison</name><Folder><name>Routes</name>${rt}</Folder><Folder><name>Zones</name>${zn}</Folder></Document></kml>`], { type: 'application/vnd.google-earth.kml+xml' }), aaBase() + '.kml');
+  status('KML downloaded – all routes and zones.', 'ok');
+}
+function aaDXF() {
+  const R = AA.res, lay = n => 'ROUTE_' + n.replace(/[^\w]+/g, '_').toUpperCase().slice(0, 24), aci = [1, 5, 3, 6, 30, 4, 34, 150];
+  const d = dxfWriter(R.list.map((x, i) => [lay(x.r.name), aci[i % aci.length]]).concat([['ROUTE_LABELS', 7], ['ZONE_NOGO', 1], ['ZONE_AVOID', 30], ['ZONE_PREFER', 3]]), true);
+  R.list.forEach(x => { const P = x.ali ? baAliPoly(x.ali, 2) : x.r.ll.map(p => toU(p[0], p[1])); d.pline(lay(x.r.name), P); const m = P[Math.floor(P.length / 2)]; d.text('ROUTE_LABELS', m[0], m[1], Math.max(1, (x.L || 100) / 300), `${x.r.name}${x.rank ? ' #' + x.rank : ''}${x.err ? '' : ' ' + Math.round(x.L) + 'm'}`); });
+  AA.zones.forEach(z => d.pline('ZONE_' + z.type.toUpperCase(), z.ll.map(p => toU(p[0], p[1])), true));
+  d.save(aaBase() + '.dxf'); status('DXF downloaded – one layer per route, zones on ZONE_* layers.', 'ok');
+}
+async function aaXLSX() {
+  const R = AA.res, H = t => ({ v: t, s: 1 }), N = (v, s = 2) => isFinite(v) ? { v: +v, s } : '', ok = R.list.filter(x => !x.err);
+  const r1 = [[{ v: 'ROUTE COMPARISON – X-SEC PRO', s: 7 }], [`${R.crit.speed} km/h · max grade ${fmt(R.crit.gmax * 100, 1)} % · min radius ${(SPEED[R.crit.speed] || SPEED[80]).R} m · K crest ${(SPEED[R.crit.speed] || SPEED[80]).Kc} / sag ${(SPEED[R.crit.speed] || SPEED[80]).Ks} · min fill ${R.crit.minFill} m · max cut/fill ${R.maxDepth} m · ground: ${R.note}`],
+    [H('Rank'), H('Route'), H('Result'), H('Length (m)'), H('Curves'), H('Min radius (m)'), H('Max design grade (%)'), H('Ground grade 50 m (%)'), H('Min K'), H('Below min fill (%)'), H('Max cut (m)'), H('Max fill (m)'), H('Cut (m³)'), H('Fill (m³)'), H('Total (m³)'), H('Net cut − fill (m³)'), H('No-go (m)'), H('Avoid (m)'), H('Prefer (m)')]];
+  ok.forEach(x => { const r = r1.length + 1; r1.push([x.rank || '–', x.r.name, AA_ST[x.status][0], N(x.L), N(x.nCurves, 8), N(x.minR), N(x.gmaxUsed * 100), N(x.tg * 100), N(x.vc.length ? Math.min(...x.vc.map(v => v.K)) : NaN), N(x.pLow), N(x.maxCut), N(x.maxFill), N(x.cut, 8), N(x.fill, 8), { f: `M${r}+N${r}`, v: x.cut + x.fill, s: 8 }, { f: `M${r}-N${r}`, v: x.cut - x.fill, s: 8 }, N(x.zl.nogo), N(x.zl.avoid), N(x.zl.prefer)]); });
+  R.list.filter(x => x.err).forEach(x => r1.push(['–', x.r.name, x.err]));
+  const r2 = [[{ v: 'CHECKS', s: 7 }], [H('Route'), H('Check'), H('Result'), H('Value'), H('Details')]];
+  ok.forEach(x => x.ck.forEach(k => r2.push([x.r.name, k.name, k.k === 'err' ? 'FAIL' : k.k === 'warn' ? 'NOTE' : 'PASS', k.val, k.txt])));
+  const r3 = [[{ v: 'PROFILES (every 20 m)', s: 7 }], [H('Route'), H('Chainage (m)'), H('Ground (m)'), H('Design (m)'), H('Design − ground (m)')]];
+  ok.forEach(x => { for (let ch = 0; ch <= x.L + 1e-6; ch = ch + 20 > x.L && ch < x.L ? x.L : ch + 20) { const g = x.gp.reduce((b, p) => Math.abs(p.ch - ch) < Math.abs(b.ch - ch) ? p : b), r = r3.length + 1; r3.push([x.r.name, N(ch), N(g.z, 3), N(x.dzA(ch), 3), { f: `D${r}-C${r}`, v: x.dzA(ch) - g.z, s: 2 }]); if (ch >= x.L) break; } });
+  download(await XL.build([{ name: 'Comparison', rows: r1, cols: [6, 16, 16, 10, 7, 10, 11, 11, 8, 10, 9, 9, 11, 11, 11, 13, 9, 9, 9], freeze: 3, hdrRow: 3, merges: ['A1:S1', 'A2:S2'] }, { name: 'Checks', rows: r2, cols: [16, 20, 8, 16, 90], freeze: 2, hdrRow: 2 }, { name: 'Profiles', rows: r3, cols: [16, 12, 12, 12, 14], freeze: 2, hdrRow: 2 }]), aaBase() + '.xlsx');
+  status('Excel downloaded – comparison (totals as formulas), checks and profiles.', 'ok');
+}
+function aaPlan(W, H) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const R = AA.res, polys = R.list.map(x => x.ali ? baAliPoly(x.ali, 4) : x.r.ll.map(p => toU(p[0], p[1]))), zu = AA.zones.map(z => z.ll.map(p => toU(p[0], p[1]))), all = polys.flat().concat(zu.flat());
+  const x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1])), m = 40, sc = Math.min((W - 2 * m) / ((x1 - x0) || 1), (H - 2 * m) / ((y1 - y0) || 1));
+  const X = x => m + (x - x0) * sc + (W - 2 * m - (x1 - x0) * sc) / 2, Y = y => H - m - (y - y0) * sc - (H - 2 * m - (y1 - y0) * sc) / 2;
+  zu.forEach((U, i) => { const t = AA_ZT[AA.zones[i].type]; ctx.beginPath(); U.forEach((p, k) => k ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.fillStyle = t.col + '33'; ctx.fill(); ctx.strokeStyle = t.col; ctx.lineWidth = 2; ctx.stroke(); });
+  polys.forEach((P, i) => { const x = R.list[i]; ctx.beginPath(); P.forEach((p, k) => k ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.strokeStyle = x.r.col; ctx.lineWidth = i === AA.sel ? 7 : 4; ctx.setLineDash(x.status === 'fail' || x.err ? [14, 10] : []); ctx.stroke(); ctx.setLineDash([]);
+    const q = P[Math.floor(P.length * (0.3 + 0.4 * i / Math.max(1, polys.length)))]; ctx.font = 'bold 22px Arial'; ctx.fillStyle = x.r.col; ctx.fillText(`${x.r.name}${x.rank ? ' #' + x.rank : ''}`, X(q[0]) + 8, Y(q[1]) - 8); });
+  const nb = G.niceStep((W - 2 * m) / sc / 5); ctx.fillStyle = '#0f2a3f'; ctx.fillRect(m, H - 22, nb * sc, 6); ctx.font = '18px Arial'; ctx.fillText(`${nb} m`, m + nb * sc + 8, H - 14);
+  ctx.beginPath(); ctx.moveTo(W - 40, 20); ctx.lineTo(W - 52, 50); ctx.lineTo(W - 28, 50); ctx.closePath(); ctx.fill(); ctx.fillText('N', W - 46, 72);
+  return cv;
+}
+async function aaPDF() {
+  if (!window.jspdf) return status('PDF library did not load – check the internet connection.', 'err');
+  busy(true, 'Building comparison report…');
+  try {
+    const R = AA.res, doc = newPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' }), meta = getMeta(), Wp = 297, Hp = 210, M = 10, navy = [15, 42, 63], amber = [242, 165, 22], ok = R.list.filter(x => !x.err), best = ok.find(x => x.rank === 1);
+    const header = t => { doc.setFillColor(...navy); doc.rect(0, 0, Wp, 18, 'F'); doc.setFillColor(...amber); doc.rect(0, 18, Wp, 1, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(meta.company || 'Land Surveying Services', M, 11);
+      doc.setTextColor(...amber); doc.setFontSize(11); doc.text(t, Wp - M, 8, { align: 'right' }); doc.setTextColor(200, 214, 224); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(`${meta.project || RD.name || ''}  ·  ${meta.date}`, Wp - M, 14, { align: 'right' }); doc.setTextColor(29, 42, 53); };
+    header('ROUTE COMPARISON');
+    doc.addImage(aaPlan(1600, 1100).toDataURL('image/jpeg', 0.9), 'JPEG', M, 24, 150, 103);
+    doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.text('Recommendation', 168, 30); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+    const rec = best ? `${best.r.name} is recommended: it meets every design standard checked and is the shortest passing route (${fmt(best.L, 0)} m${ok.length > 1 ? `, ${ok.filter(x => x.rank).length} of ${R.list.length} routes pass` : ''}).` : 'No route meets all the design standards. Revise the routes (smoother bends, avoid steep ground and no-go zones) and analyse again.';
+    let y = 36; doc.splitTextToSize(rec, 118).forEach(l => { doc.text(l, 168, y); y += 5; });
+    y += 3; doc.setFontSize(8.5); doc.setTextColor(102, 115, 127);
+    doc.splitTextToSize(`Standards: ${R.crit.speed} km/h · max grade ${fmt(R.crit.gmax * 100, 1)} % · min radius ${(SPEED[R.crit.speed] || SPEED[80]).R} m · K crest ${(SPEED[R.crit.speed] || SPEED[80]).Kc} / sag ${(SPEED[R.crit.speed] || SPEED[80]).Ks} · min fill ${R.crit.minFill} m · max cut/fill ${fmt(R.maxDepth, 1)} m. Ground: ${R.note}. Routes that pass are ranked shortest first.`, 118).forEach(l => { doc.text(l, 168, y); y += 4.2; });
+    doc.setTextColor(29, 42, 53);
+    // table
+    const cols = [['#', 8], ['Route', 30], ['Result', 28], ['Length', 18], ['Max grade', 18], ['Min R', 16], ['Min K', 14], ['Low fill', 16], ['Zones', 46], ['Cut m³', 20], ['Fill m³', 20]];
+    y = 134; doc.setFillColor(15, 42, 63); doc.rect(M, y, Wp - 2 * M, 6, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); let x = M + 1.5; cols.forEach(([h, w]) => { doc.text(h, x, y + 4.2); x += w; }); y += 6; doc.setFont('helvetica', 'normal');
+    R.list.forEach((q, i) => { if (i % 2) { doc.setFillColor(243, 246, 248); doc.rect(M, y, Wp - 2 * M, 6, 'F'); }
+      const zt = q.err ? '' : q.ck.filter(k => /zone|corridor/i.test(k.name)).map(k => `${k.name.split(' ')[0]} ${k.val}`).join(', ') || 'clear';
+      const v = q.err ? ['', q.r.name, q.err] : [q.rank || '', q.r.name, AA_ST[q.status][0].replace('✓ ', '').replace('⚠ ', '').replace('✗ ', ''), fmt(q.L, 0) + ' m', fmt(q.gmaxUsed * 100, 2) + ' %', q.nCurves ? fmt(q.minR, 0) : '-', q.vc.length ? fmt(Math.min(...q.vc.map(w => w.K)), 1) : '-', fmt(q.pLow, 0) + ' %', zt, fmt(q.cut, 0), fmt(q.fill, 0)];
+      x = M + 1.5; v.forEach((t, k) => { doc.setTextColor(...(k === 2 && !q.err ? (q.status === 'fail' ? [179, 38, 30] : q.status === 'warn' ? [154, 103, 0] : [46, 125, 50]) : [29, 42, 53])); doc.text(doc.splitTextToSize(String(t), (q.err && k === 2 ? 200 : cols[k][1]) - 2)[0], x, y + 4.2); x += cols[k][1]; });
+      doc.setFillColor(...q.r.col.match(/\w\w/g).map(h => parseInt(h, 16))); doc.rect(M + 9, y + 1.6, 2.4, 2.4, 'F'); y += 6; });
+    doc.setTextColor(29, 42, 53);
+    // one page per route: profile + checks
+    for (const q of ok) {
+      doc.addPage(); header('ROUTE ' + q.r.name.toUpperCase());
+      const cv = document.createElement('canvas'); cv.width = 2400; cv.height = 800; aaProfPaint(cv.getContext('2d'), q, 2400, 800, 2.4);
+      doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', M, 24, Wp - 2 * M, (Wp - 2 * M) / 3);
+      let yy = 24 + (Wp - 2 * M) / 3 + 7; doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(`${q.r.name}${q.rank ? `  ·  rank ${q.rank}` : ''}  ·  ${AA_ST[q.status][0].replace(/^[✓⚠✗] /, '')}`, M, yy); yy += 6;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(`Length ${fmt(q.L, 0)} m · ${q.nCurves} curve(s) · max design grade ${fmt(q.gmaxUsed * 100, 2)} % · cut ${fmt(q.cut, 0)} m³ · fill ${fmt(q.fill, 0)} m³ · max cut ${fmt(q.maxCut, 2)} m · max fill ${fmt(q.maxFill, 2)} m`, M, yy); yy += 7;
+      q.ck.forEach(k => { doc.setTextColor(...(k.k === 'err' ? [179, 38, 30] : k.k === 'warn' ? [154, 103, 0] : [46, 125, 50])); doc.setFont('helvetica', 'bold'); doc.text(`${k.k === 'err' ? 'FAIL' : k.k === 'warn' ? 'NOTE' : 'PASS'}  ${k.name}`, M, yy); doc.setFont('helvetica', 'normal'); doc.setTextColor(29, 42, 53); const t = doc.splitTextToSize(k.txt, Wp - 2 * M - 60); doc.text(t, M + 55, yy); yy += Math.max(5, t.length * 4.2); });
     }
-    const best = routes.reduce((bi, r, i) => (r.cut + r.fill) < (routes[bi].cut + routes[bi].fill) ? i : bi, 0);
-    BA.routes = routes; BA.sel = best; BA.note = note; BA.cell = cell; baRouteRender(); drawAll();
-    status(`3 routes found on the ${note} (${cell.toFixed(1)} m grid). Least earthwork: ${routes[best].name} – ${fmt(routes[best].L, 0)} m, ≈ ${fmt(routes[best].cut + routes[best].fill, 0)} m³. Choose one and press ✓ Use selected route.`, 'ok');
-  } catch (e) { status('Route search failed: ' + e.message, 'err'); console.error(e); }
-  busy(false); baInfo();
+    doc.save(aaBase() + '.pdf'); status('Comparison report PDF downloaded.', 'ok');
+  } catch (e) { status('PDF failed: ' + (e && e.message || e), 'err'); }
+  busy(false);
 }
-function baRouteRender() {
-  const R = BA.routes; if (!R) { $('baRouteRes').innerHTML = ''; return; } const sh = Math.min(...R.map(r => r.L));
-  $('baRouteRes').innerHTML = `<table class="cftbl batbl"><tr><td></td><td><b>Route</b></td><td><b>Length</b></td><td><b>Ground grade max / avg</b></td><td><b>Earthwork ≈ cut / fill</b></td><td><b>Curves</b></td></tr>${R.map((r, i) => `<tr class="${i === BA.sel ? 'sel' : ''}"><td><input type="radio" name="baR" value="${i}" ${i === BA.sel ? 'checked' : ''}></td><td><i style="background:${r.col}"></i>${r.name}</td><td>${fmt(r.L, 0)} m${r.L > sh + 0.5 ? ` <small>(+${((r.L / sh - 1) * 100).toFixed(0)}%)</small>` : ''}</td><td>${(r.gmaxT * 100).toFixed(1)}% / ${(r.gavg * 100).toFixed(1)}%</td><td>${fmt(r.cut, 0)} / ${fmt(r.fill, 0)} m³</td><td>${r.nC}${r.nC ? ` (min R ${fmt(r.Rmin, 0)})` : ''}</td></tr>`).join('')}</table>
-    <div class="hint">Ground: ${BA.note}, ${BA.cell.toFixed(1)} m grid. Earthwork is a quick estimate (grade line limited to the max. grade, road width only) to compare routes – run the road study for real volumes.</div>`;
-  $('baRouteRes').querySelectorAll('input[name=baR]').forEach(r => r.onchange = () => { BA.sel = +r.value; baRouteRender(); drawAll(); baInfo(); });
-}
-function baUseRoute() { const r = BA.routes && BA.routes[BA.sel]; if (!r) return; setCentreline(r.P.map(p => toLL(p[0], p[1])), `${r.name} route`); status(`${r.name} route set as the centreline (${fmt(r.L, 0)} m) – press ▶ Run road study.`, 'ok'); baInfo(); }
-function baDraw() {
-  if (BA.fit && L.polyline) { L.polyline(baAliPoly(BA.fit.ali, 2).map(p => toLL(p[0], p[1])), { color: '#e91e63', weight: 3, dashArray: '8 5', interactive: false }).addTo(LG.other); BA.fit.PI.forEach((p, i) => L.circleMarker(toLL(p[0], p[1]), { radius: 4, color: '#e91e63', weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(i === 0 ? 'Start' : i === BA.fit.PI.length - 1 ? 'End' : 'PI' + i).addTo(LG.other)); }
-  if (BA.routes) BA.routes.forEach((r, i) => L.polyline(baAliPoly(r.ali, 5).map(p => toLL(p[0], p[1])), { color: r.col, weight: i === BA.sel ? 5 : 2.5, opacity: i === BA.sel ? 1 : 0.7, interactive: false }).addTo(LG.other));
-  [[BA.S, 'Start', '#2e7d32'], [BA.E, 'End', '#c62828']].forEach(([q, t, col]) => { if (q) L.circleMarker(toLL(q[0], q[1]), { radius: 7, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1 }).bindTooltip(t, { permanent: true, direction: 'top' }).addTo(LG.other); });
-}
-$('baSrc').onchange = () => { if ($('baSrc').value === 'file' && !BA.file.length) $('baFile').click(); baInfo(); };
-$('baFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const txt = /\.(xlsx|xlsm|xls)$/i.test(f.name) ? (await readXLSX(await f.arrayBuffer()))[0].rows.map(r => (r || []).join(',')).join('\n') : await f.text(); const { pts } = parseTable(txt, 'auto'); if (pts.length && !RD.ll && !S.survey.length) ensureZone(pts[0].lat, pts[0].lon); BA.file = pts.map(p => { const [E, N] = toU(p.lat, p.lon); return { ...p, E, N }; }); $('baSrc').value = 'file'; status(`${BA.file.length} points loaded for the best-fit alignment.`, BA.file.length >= 4 ? 'ok' : 'warn'); } catch (er) { status('Could not read the file: ' + er.message, 'err'); } baInfo(); };
-$('baFit').onclick = baFitRun; $('baUseFit').onclick = baUseFit; $('baCSV').onclick = baCSV;
-$('baPick').onclick = () => startDraw('routese');
-$('baGo').onclick = baRoute; $('baUseRoute').onclick = baUseRoute;
-$('baFromCL').onclick = () => { if (!RD.ll) return status('No centreline yet.', 'warn'); BA.S = toU(...RD.ll[0]); BA.E = toU(...RD.ll[RD.ll.length - 1]); baShowSE(); drawAll(); };
-baInfo();
+
+// ---------- wiring ----------
+$('aaDraw').onclick = () => startDraw('aaroute');
+$('aaFromCL').onclick = () => RD.ll ? aaAddRoute(RD.ll.map(p => p.slice()), RD.name || 'Centreline', 'centreline') : status('No centreline loaded in the road study yet.', 'warn');
+$('aaVec').onchange = () => { const i = $('aaVec').value; if (i === '') return; const r = S.vec.roads[+i]; $('aaVec').value = ''; if (r) aaAddRoute(r.ll.map(p => p.slice()), r.name, 'vector map'); };
+$('aaVec').onfocus = () => { $('aaVec').innerHTML = '<option value="">+ Vector map road…</option>' + S.vec.roads.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join(''); };
+$('aaKmlBtn').onclick = () => $('aaKml').click();
+$('aaKml').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const k = parseKML(await readKFile(f), f.name.replace(/\.(kml|kmz)$/i, '')); let nr = 0, nz = 0;
+  k.lines.forEach(l => { if (l.ll.length >= 2) { aaAddRoute(l.ll, l.name, 'KML'); nr++; } });
+  k.polys.forEach(p => { const t = Object.keys(AA_ZT).find(t => AA_ZT[t].rx.test(p.name)) || $('aaZType').value; aaAddZone(p.ll, t, p.name); nz++; });
+  status(`KML: ${nr} route(s) and ${nz} zone(s) added${nz ? ' (zone type from the name – no-go / avoid / prefer – otherwise ' + AA_ZT[$('aaZType').value].lbl + ')' : ''}.`, nr + nz ? 'ok' : 'warn'); } catch (er) { status('KML failed: ' + er.message, 'err'); } };
+$('aaZDraw').onclick = () => { AA.zoneType = $('aaZType').value; startDraw('aazone'); };
+$('aaClear').onclick = () => { if (!confirm('Remove all routes and zones from the comparison?')) return; AA.routes = []; AA.zones = []; AA.res = null; aaSave(); aaRender(); drawAll(); };
+$('aaGo').onclick = aaRun; $('aaPDF').onclick = aaPDF; $('aaXLSX').onclick = aaXLSX; $('aaDXF').onclick = aaDXF; $('aaKML').onclick = aaKML;
+aaRender();
 
 // ================= ACCOUNTS & PLANS (Supabase) =================
 const ACC_CFG = {
@@ -5677,7 +5523,7 @@ const ACC_CFG = {
 const PRO_FEATURES = {
   rXLSX: 'Road study Excel (formulas)', rDXFp: 'Plan DXF', rDXFs: 'Profile & sections DXF', rXML: 'LandXML for Civil 3D', soCSV: 'Stake-out Excel', soDXF: 'Stake-out DXF', bkDXF: 'Profile DXF',
   vDXF: 'Vector map DXF', gmXLSX: 'Grid points Excel', gmDXF: 'Grid points DXF', lbXLSX: 'Levelling book Excel', cfRun: 'Cut & fill volumes', cfXLSX: 'Cut & fill Excel', cfDXF: 'Cut & fill DXF', cfPDF: 'Cut & fill report',
-  baFit: 'Best-fit alignment', baGo: 'Route search', k3Go: '3D KML', tlGo: 'Imagery timeline PDF', bDXF: 'DXF export', bXMLs: 'LandXML surface', dxfImport: 'DXF import'
+  baFit: 'Best-fit alignment', baGo: 'Route search', k3Go: '3D KML', tlGo: 'Imagery timeline PDF', bDXF: 'DXF export', bXMLs: 'LandXML surface', dxfImport: 'DXF import', aaGo: 'Route comparison'
 };
 const ACC = { sb: null, user: null, prof: null, ready: false };
 function accPlan() {
@@ -5829,7 +5675,7 @@ function setMode(m) {
   if (m !== 'snap' && S.ovlLayer && map.removeLayer) { map.removeLayer(S.ovlLayer); S.ovlLayer = null; } else if (m === 'snap') setTimeout(updateOverlay, 0);
   $('mapwrap').classList.toggle('road', m === 'road'); $('drawer').style.display = m === 'road' ? 'flex' : 'none';
   setTimeout(() => { if (map.invalidateSize) map.invalidateSize(); drawRoadCanvases(); }, 60);
-  $('dropHint').textContent = m === 'cf' ? 'OGL / final points (CSV · TXT · Excel) · KML/KMZ or DXF plot limit & points' : m === 'geo' ? 'GeoTIFF DEM (.tif) · KML/KMZ · or Ctrl+V a place copied in Google Earth' : m === 'snap' ? 'KML/KMZ plot boundary or CSV survey levels → contours & report' : m === 'vec' ? 'KML/KMZ or DXF with plots and roads → vector map & plan' : 'KML/KMZ or DXF road centreline · Excel / CSV ground levels (chainage, offset, level)';
+  $('dropHint').textContent = m === 'cf' ? 'OGL / final points (CSV · TXT · Excel) · KML/KMZ or DXF plot limit & points' : m === 'geo' ? 'GeoTIFF DEM (.tif) · KML/KMZ · or Ctrl+V a place copied in Google Earth' : m === 'snap' ? 'KML/KMZ plot boundary or CSV survey levels → contours & report' : m === 'vec' ? 'KML/KMZ or DXF with plots and roads → vector map & plan · points ID E N H DES' : 'KML/KMZ or DXF road centreline · points ID E N H DES (CSV · TXT · Excel) · levels by chainage, offset';
   fillPolySelect(); drawAll();
   if (m === 'cf') { cfInfo(); cfFit(); status(CF.res ? 'Cut & fill ready.' : 'Cut & fill – set the plot limit, load the OGL points, then the final survey or a formation level.'); return; }
   if (m === 'geo') { status(`Geo data – coordinate system: ${crsLabel()} · imagery: ${IMG.name}${IMG.date ? ' ' + IMG.date : ''}${S.dem ? ' · DEM: ' + S.dem.name : ''}.`); return; }
@@ -5965,6 +5811,8 @@ updateZoneUI(); renderResults(); enableOut();
 <p>In Google Earth Pro select a placemark, path or polygon, press <kbd>Ctrl</kbd>+<kbd>C</kbd>, come back to X-SEC PRO and press <kbd>Ctrl</kbd>+<kbd>V</kbd> anywhere (not inside a text box). It is imported directly.</p>
 <h4>Survey point files</h4>
 <p>Point files can be <code>Point, E, N, Z, Desc</code>, <code>Point, N, E, Z</code>, <code>E, N, Z</code> or latitude/longitude. The order is detected automatically. Easting/Northing are read in the project coordinate system (<a href="#h-crs">Geo data → Coordinate system</a>) or, if none is set, in the UTM zone shown in the coordinate grid.</p>
+<p><b>Point lists (ID · E · N · H · DES):</b> a CSV, TXT or Excel file with a point number, Easting, Northing, height and description can be chosen or dropped straight into the file box. With a header row the columns can be in any order (e.g. Point, Northing, Easting, Level, Description); without a header the order ID, E, N, H, DES is assumed. Spaces, commas, semicolons or tabs are all accepted. The points become the <b>survey points</b> – the ground for the road study, cut &amp; fill and route comparison – and the description shows when you point at them on the map.</p>
+<p><b>Surface from the points:</b> as soon as points with levels are loaded, X-SEC PRO builds a TIN surface from them and draws it on the map – contours (major every 5th line) inside a yellow dashed outline of the surveyed area. The <span class="ui">⛰ Surface</span> switch at the bottom-left of the map turns the contours and their labels on or off and sets the interval. Then <b>draw the road</b> (Road study → ✎ Draw centreline) or draw several options and let <b>📊 Compare routes</b> pick the best – both read this surface. If part of a road runs outside the surveyed area you get a warning with the share that has no survey levels.</p>
 </section>
 
 <section id="h-road" data-t="Road study">
@@ -6044,23 +5892,9 @@ updateZoneUI(); renderResults(); enableOut();
 <tr><td>Design level column</td><td>If your file has design levels they are taken as the grade line automatically.</td></tr>
 <tr><td>Add to existing levels</td><td>Tick to append instead of replacing the table.</td></tr>
 </table>
+<p><b>Points with Easting, Northing and Level only (no chainage):</b> choose the layout <i>Points: Easting · Northing · Level</i> – it is picked automatically when the file has E/N columns but no chainage. If a road centreline is set, the chainage and offset of every point are worked out from its position (points beyond the road ends are skipped); <i>Group shots into sections every (m)</i> rounds the chainages (e.g. 20) so GNSS shots taken near each section line form one cross section. Without a centreline the points are loaded as survey points – the ground surface (TIN) for the road study, cut &amp; fill and route comparison.</p>
 <p>A preview shows the first rows as they will be read. Press <span class="ui">Import</span>.</p>
 <div class="tip">Files exported by X-SEC PRO itself (the Excel report) can be imported again.</div>
-</section>
-
-<section id="h-brief" data-t="Describe your road (assistant)" data-sub="1">
-<h3>💬 Describe your road</h3>
-<p>At the top of the Road study tab, press <span class="ui">💬 Describe your road…</span> and write a few lines in your own words, for example: <i>“Rural road 6 km across sandy desert, 2 lanes, 80 km/h, trucks, crosses 2 wadis, junction with the highway at 0+000.”</i> Press <span class="ui">▶ Analyse</span> (or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>), or click one of the examples.</p>
-<p><b>What I understood</b> lists every value: <span style="color:#2e7d32">✓</span> = read from your text, <span style="color:#b26a00">≈</span> = typical value assumed. Add more detail to the text and analyse again to change them.</p>
-<table>
-<tr><th>Tab</th><th>You get</th></tr>
-<tr><td>Cross-section</td><td>Typical cross-section with lanes, shoulders or kerbs and footpaths, camber, side slopes and pavement layers – download as DXF (true scale) or SVG.</td></tr>
-<tr><td>Feature layout</td><td>Strip plan with start/end, junctions, roundabouts, culverts, signs, lights, km posts and utilities, with a chainage table. After running the road study you can add the junctions and culverts to the features register for review.</td></tr>
-<tr><td>Checklists</td><td>What to survey in the field and what to check in the design.</td></tr>
-<tr><td>Templates</td><td><b>Apply to Design criteria</b>, <b>Apply offsets to stake-out</b>, a <b>level book Excel template</b> with every station and offset ready for the field, and a <b>Road brief PDF</b> to send to the engineer or client.</td></tr>
-<tr><td>Pictures</td><td>An illustration of the road and links to real example photos on the web.</td></tr>
-</table>
-<div class="note">The assistant works offline with built-in road rules. Values it assumes are typical starting points – always check them against the client’s design standard.</div>
 </section>
 
 <section id="h-center" data-t="Centreline (terrain workflow)" data-sub="1">
@@ -6074,16 +5908,18 @@ updateZoneUI(); renderResults(); enableOut();
 <p>Then set the criteria and press <span class="ui">▶ Run road study</span>.</p>
 </section>
 
-<section id="h-best" data-t="Best alignment from points" data-sub="1">
-<h3>🎯 Best alignment from points</h3>
-<h4>A · Fit a centreline to road shots</h4>
-<p>For an existing road or track surveyed as scattered points (e.g. rehabilitation). Choose the points (the survey points loaded, or <i>Load a points file…</i>) and say whether they are <b>on the centreline</b> or <b>on both edges</b>. Press <span class="ui">▶ Fit best alignment</span>:</p>
-<ul><li>the points are put in order along the road and averaged across it (for edge shots the centre is the middle between the two edges, and the road width is reported);</li>
-<li>straight runs (at least the <b>min. straight length</b>) are found from the change of direction; the <b>PIs</b> are where neighbouring straights meet;</li>
-<li>every bend gets the <b>radius</b> that follows the shots best (not below the <b>min. radius</b>).</li></ul>
-<p>The result shows the PI coordinates, deflections, radii and how closely the alignment follows the shots (RMS and largest distance). <span class="ui">✓ Use this alignment</span> makes it the centreline with those radii; <span class="ui">⬇ Point offsets CSV</span> lists every shot with its chainage and offset.</p>
-<h4>B · Search the best route</h4>
-<p>For a new road between two points. Type the <b>start</b> and <b>end</b> (E, N) or click them on the map, choose the ground levels (survey points, GeoTIFF or the free DEM), the <b>max. grade</b> and how far the road may <b>detour</b>. <span class="ui">▶ Search routes</span> compares three routes – <b>Shortest</b>, <b>Balanced</b> and <b>Flattest</b> – with length, ground grades, a quick earthwork estimate and the number of curves. The one with the least earthwork is selected; choose any and press <span class="ui">✓ Use selected route</span>, then run the road study for the real volumes.</p>
+<section id="h-compare" data-t="Compare routes (best alignment)" data-sub="1">
+<h3>📊 Compare routes – best alignment</h3>
+<p>In <b>Road study</b>, the <span class="ui">Compare routes</span> card checks several route options on the same ground and tells you which one meets the design standards.</p>
+<ul><li><b>Routes:</b> <span class="ui">✎ Draw a route</span> (click the PIs), <span class="ui">+ Centreline</span> (the current road study centreline), <span class="ui">+ Vector map road…</span>, or <span class="ui">Import KML</span> (every line becomes a route).</li>
+<li><b>Zones (optional):</b> draw or import polygons. <b>No-go</b> – a route that enters fails; <b>Avoid</b> – a note with the length inside; <b>Preferred corridor</b> – shows how much of the route is inside. KML polygons take their type from the name (no-go / avoid / prefer).</li>
+<li><b>Ground surface:</b> Auto, survey points (TIN), GeoTIFF, the free global DEM, or the OGL / final surface points of the Cut &amp; fill tab.</li></ul>
+<p>Press <span class="ui">▶ Analyse routes</span>. Every route gets curves at its bends (design radius from the criteria) and a grade line that keeps the road at least the <b>min fill</b> above the ground, raised where needed so the grade never passes the maximum. Each route is then checked:</p>
+<ul><li><b>Max grade</b> – where the ground is steeper than the maximum grade, the fill or cut needed is compared with <b>Max. cut / fill depth</b>.</li>
+<li><b>Min radius</b> – every curve must reach the minimum radius for the design speed (bends too close together get smaller radii and fail).</li>
+<li><b>Vertical curves (K)</b> – crest and sag curves long enough for the sight distance at the design speed.</li>
+<li><b>Min fill height</b> – how much of the road is less than the min fill above ground (fails above 20 %).</li></ul>
+<p>Routes that pass every check are ranked <b>shortest first</b>; click a row to see its profile, then <span class="ui">✓ Use selected route in Road study</span> for the full design. Exports: PDF report (plan of all routes, comparison table, recommendation and a page per route), Excel (comparison with totals as formulas, checks, profiles every 20 m), DXF (one layer per route, zones on ZONE_* layers) and KML.</p>
 </section>
 
 <section id="h-criteria" data-t="Design criteria" data-sub="1">
